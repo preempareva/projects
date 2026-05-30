@@ -1,0 +1,835 @@
+{% extends "base.html" %}
+{% block title %}{{ module_manifest.label }} Workspace | Apex{% endblock %}
+
+{% block content %}
+<div id="workspaceShell" class="workspace-shell" data-module="{{ module_name }}" data-view="{{ view_name }}"
+  data-state-endpoint="{{ url_for('workspace.workspace_state', module=module_name) }}"
+  data-upload-endpoint="{{ url_for('workspace.sales_upload') }}" data-chat-endpoint="{{ url_for('assistant.assistant_chat') }}"
+  data-action-endpoint="/workspace/{{ module_name }}/actions"
+  data-chat-mode="{{ 'general' if module_name == 'sap_reports' else 'workspace' }}" {% if module_name=='sap_reports' %}
+  data-sap-endpoint="{{ url_for('workspace.sap_report_execute', report_key=view_name) }}" {% endif %}>
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+
+    <div id="workspaceGuideSteps" style="display:none;"></div>
+
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% set _descs = {'sales': 'Revenue, products & pipeline', 'projects': 'Use cases & project tracking', 'sap_reports': 'Live SAP HANA data reports'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link {% if item.name == module_name %}is-active{% endif %}"
+        href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ _descs.get(item.name, item.description or '') }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-boxes"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  <section class="workspace-main">
+    <div class="workspace-toolbar">
+      <div>
+        <p id="workspaceEyebrow" class="workspace-eyebrow">{{ module_manifest.label }}</p>
+        <h1 id="workspaceTitle" class="workspace-title">{{ module_manifest.label }} Workspace</h1>
+        <p id="workspaceSubtitle" class="workspace-subtitle">{{ module_manifest.description }}</p>
+      </div>
+      <div class="workspace-toolbar-actions">
+        <button type="button" id="workspaceRefreshBtn" class="btn btn-outline-secondary rounded-pill">Refresh</button>
+      </div>
+    </div>
+
+    <nav id="workspaceViewNav" class="workspace-view-nav" style="{% if module_name == 'projects' %}display:none{% endif %}"></nav>
+
+    {% if module_name == 'projects' %}
+    <section class="proj-manager">
+      <div class="proj-manager-header">
+        <div>
+          <h3 class="workspace-panel-title">Projects</h3>
+          {% if project_payload.current_project.project_name %}
+          <p class="proj-manager-active-note">Active: <strong>{{ project_payload.current_project.project_name }}</strong></p>
+          {% endif %}
+        </div>
+        <button id="newProjectBtn" class="btn btn-primary btn-sm rounded-pill">+ New Project</button>
+      </div>
+      <div id="projDeptFilterBar" class="proj-dept-filter-bar">
+        <button class="proj-dept-filter-btn is-active" data-dept="all">All</button>
+        <!-- dept buttons injected by JS -->
+      </div>
+      <div id="projStatusFilterBar" class="proj-dept-filter-bar" style="margin-top:0.35rem;">
+        <button class="proj-dept-filter-btn is-active" data-status="all">All</button>
+        <button class="proj-dept-filter-btn" data-status="active">Active</button>
+        <button class="proj-dept-filter-btn" data-status="completed">Completed</button>
+        <button class="proj-dept-filter-btn" data-status="in-progress">In Progress</button>
+        <button class="proj-dept-filter-btn" data-status="on-hold">On Hold</button>
+        <button class="proj-dept-filter-btn" data-status="planned">Planned</button>
+      </div>
+      <div id="projectList" class="proj-card-grid">
+        {% for project in project_payload.projects %}
+        {% set is_active = project.project_id == project_payload.current_project.project_id %}
+        {% set is_uc = project.is_usecase %}
+        <div class="proj-card {% if is_active %}is-active{% endif %}"
+          data-project-id="{{ project.project_id }}"
+          data-project-name="{{ project.project_name }}"
+          data-project-desc="{{ project.description or '' }}"
+          data-project-status="{{ project.status or 'active' }}"
+          data-project-assigned-to="{{ project.assigned_to or '' }}"
+          data-project-assigned-by="{{ project.assigned_by or '' }}"
+          data-project-department="{{ project.department or 'General' }}"
+          data-project-priority="{{ project.priority or 'medium' }}"
+          data-project-trigger-frequency="{{ project.trigger_frequency or '' }}"
+          data-is-active="{{ 'true' if is_active else 'false' }}">
+          <div class="proj-card-dept-tag">
+            {% if is_active %}&#9733; {% endif %}{{ project.department or 'General' }}
+          </div>
+          <div class="proj-card-body">
+            <strong class="proj-card-title">{{ project.project_name }}</strong>
+            <p class="proj-card-desc">{{ project.description or 'No description added yet.' }}</p>
+          </div>
+          <div class="proj-card-footer">
+            {% if project.assigned_to %}
+            <span class="proj-card-assignee-tag">&#8627; {{ project.assigned_to }}</span>
+            {% else %}
+            <span></span>
+            {% endif %}
+            <span class="proj-status-badge status-{{ (project.status or 'active')|replace(' ', '-') }}">{{ project.status or 'active' }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="proj-all-table-section">
+      <h4 class="proj-all-table-title">All AI Projects &amp; Use Cases <span id="projTableCount">({{ project_payload.projects | length }})</span></h4>
+      <div class="proj-all-table-scroll">
+        <table class="proj-all-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Name</th><th>Department</th><th>Assigned To</th><th>Business Owner</th><th>Status</th><th>Priority</th><th>Frequency</th>
+            </tr>
+          </thead>
+          <tbody id="projAllTableBody">
+            {% for project in project_payload.projects %}
+            <tr data-dept="{{ project.department or 'General' }}" data-status="{{ project.status or 'active' }}">
+              <td class="proj-table-idx">{{ loop.index }}</td>
+              <td><strong>{{ project.project_name }}</strong></td>
+              <td><span class="proj-dept-chip">{{ project.department or 'General' }}</span></td>
+              <td>{{ project.assigned_to or '—' }}</td>
+              <td>{{ project.assigned_by or '—' }}</td>
+              <td><span class="proj-status-badge status-{{ (project.status or 'active')|replace(' ','-') }}">{{ project.status or 'active' }}</span></td>
+              <td>{{ project.priority or '—' }}</td>
+              <td>{{ project.trigger_frequency or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Project overlay: card click → view mode → Edit button → edit form -->
+    <div id="projOverlay" class="proj-overlay" style="display:none;">
+      <div class="proj-overlay-panel">
+        <button id="projOverlayClose" class="proj-overlay-close" aria-label="Close">&times;</button>
+
+        <!-- View mode -->
+        <div id="projViewMode" style="display:none;">
+          <p id="projViewEyebrow" class="proj-form-eyebrow">Project</p>
+          <h2 id="projViewName" class="proj-view-title"></h2>
+          <span id="projViewStatus" class="proj-status-badge" style="margin-bottom:0.5rem;display:inline-block;"></span>
+          <div class="proj-tab-nav" role="tablist">
+            <button class="proj-tab-btn is-active" data-tab="general" role="tab">General</button>
+          </div>
+          <div id="projTabGeneral" class="proj-tab-panel">
+            <p id="projViewDesc" class="proj-view-desc"></p>
+            <div class="proj-view-meta">
+              <div class="proj-view-meta-row" id="projViewAssignedToRow" style="display:none;">
+                <span class="proj-view-meta-label">Assigned To</span>
+                <span id="projViewAssignedTo" class="proj-view-meta-value"></span>
+              </div>
+              <div class="proj-view-meta-row" id="projViewAssignedByRow" style="display:none;">
+                <span class="proj-view-meta-label">Assigned By</span>
+                <span id="projViewAssignedBy" class="proj-view-meta-value"></span>
+              </div>
+              <div class="proj-view-meta-row" id="projViewDepartmentRow" style="display:none;">
+                <span class="proj-view-meta-label">Department</span>
+                <span id="projViewDepartment" class="proj-view-meta-value"></span>
+              </div>
+              <div class="proj-view-meta-row" id="projViewPriorityRow" style="display:none;">
+                <span class="proj-view-meta-label">Priority</span>
+                <span id="projViewPriority" class="proj-view-meta-value"></span>
+              </div>
+            </div>
+            <div class="proj-overlay-actions">
+              <button id="projEditToggleBtn" class="btn btn-primary rounded-pill">Edit</button>
+              <button id="projMakeActiveBtn" class="btn btn-outline-success rounded-pill">Make Active</button>
+              <button id="projDeleteBtn" class="btn btn-outline-danger rounded-pill">Delete</button>
+            </div>
+            <span id="projActionMsg" class="small d-block mt-2"></span>
+          </div>
+          <div id="projTabDept" class="proj-tab-panel" style="display:none;" role="tabpanel">
+            <div id="projTabDeptContent" class="proj-dept-grid"></div>
+          </div>
+        </div>
+
+        <!-- Edit mode -->
+        <form id="projEditForm" style="display:none;">
+          <p class="proj-form-eyebrow">Edit Project</p>
+          <h2 id="projEditTitle" class="proj-form-title"></h2>
+          <input type="hidden" id="projEditId" />
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Project Name <span class="text-danger">*</span></label>
+            <input type="text" id="projEditName" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Description</label>
+            <textarea id="projEditDesc" class="form-control" rows="2"></textarea>
+          </div>
+          <div class="proj-form-row mb-3">
+            <div>
+              <label class="form-label fw-semibold small">Assigned To</label>
+              <input type="text" id="projEditAssignedTo" class="form-control" />
+            </div>
+            <div>
+              <label class="form-label fw-semibold small">Assigned By</label>
+              <input type="text" id="projEditAssignedBy" class="form-control" />
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Department</label>
+            <input type="text" id="projEditDepartment" class="form-control" />
+          </div>
+          <div class="proj-form-row mb-3">
+            <div>
+              <label class="form-label fw-semibold small">Priority</label>
+              <select id="projEditPriority" class="form-select">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label fw-semibold small">Trigger / Frequency</label>
+              <input type="text" id="projEditTriggerFrequency" class="form-control" placeholder="e.g. Daily, Weekly" />
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Status</label>
+            <select id="projEditStatus" class="form-select">
+              <option value="active">Active</option>
+              <option value="in progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="on hold">On Hold</option>
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-dark rounded-pill px-4">Save Changes</button>
+            <button type="button" id="projEditCancelBtn" class="btn btn-outline-secondary rounded-pill">Cancel</button>
+          </div>
+          <span id="projEditMsg" class="small d-block mt-2"></span>
+        </form>
+
+        <!-- Create mode -->
+        <form id="projCreateForm" style="display:none;">
+          <p class="proj-form-eyebrow">New Project</p>
+          <h2 class="proj-form-title">Create a Project</h2>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Project Name <span class="text-danger">*</span></label>
+            <input type="text" id="projCreateName" class="form-control" placeholder="Project name" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Description</label>
+            <textarea id="projCreateDesc" class="form-control" rows="2" placeholder="Short description"></textarea>
+          </div>
+          <div class="proj-form-row mb-3">
+            <div>
+              <label class="form-label fw-semibold small">Assigned To</label>
+              <input type="text" id="projCreateAssignedTo" class="form-control" placeholder="e.g. John Doe" />
+            </div>
+            <div>
+              <label class="form-label fw-semibold small">Assigned By</label>
+              <input type="text" id="projCreateAssignedBy" class="form-control" placeholder="e.g. Manager name" />
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Department</label>
+            <input type="text" id="projCreateDepartment" class="form-control" placeholder="e.g. Sales" />
+          </div>
+          <div class="proj-form-row mb-3">
+            <div>
+              <label class="form-label fw-semibold small">Priority</label>
+              <select id="projCreatePriority" class="form-select">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label fw-semibold small">Trigger / Frequency</label>
+              <input type="text" id="projCreateTriggerFrequency" class="form-control" placeholder="e.g. Daily, Weekly" />
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-dark rounded-pill px-4">Create Project</button>
+            <button type="button" id="projCreateCancelBtn" class="btn btn-outline-secondary rounded-pill">Cancel</button>
+          </div>
+          <span id="projCreateMsg" class="small d-block mt-2"></span>
+        </form>
+
+      </div>
+    </div>
+    {% endif %}
+
+{% if module_name == 'sap_reports' %}
+    <section class="workspace-content-panel sap-report-config-panel">
+      <div class="sap-report-toolbar-row">
+        <div class="sap-report-switcher-wrap">
+          <span class="sap-report-label">Report</span>
+          <select id="sapReportSwitch" class="form-select sap-report-switch">
+            {% for item in module_manifest.views %}
+            <option value="{{ item.name }}" {% if item.name==view_name %}selected{% endif %}>{{ item.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sap-report-btn-group">
+          <button type="button" id="sapExportBtn" class="btn btn-outline-secondary rounded-pill sap-toolbar-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download Excel
+          </button>
+          <button type="button" id="sapReportResetBtn" class="btn btn-outline-secondary rounded-pill sap-toolbar-btn">Reset</button>
+        </div>
+      </div>
+      <form id="sapReportForm">
+        <div id="sapReportMeta" class="sap-report-meta"></div>
+        <div class="sap-report-run-row">
+          <button type="submit" class="btn btn-primary rounded-pill" id="sapRunBtn">&#x25B6;&nbsp; Run Report</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+{% if module_name != 'projects' %}
+    <section id="workspaceCards" class="workspace-card-grid"></section>
+    <div id="workspaceQuickInsights" class="workspace-quick-insights" style="display:none;"></div>
+    <section id="workspaceSpotlights" class="workspace-spotlight-grid"></section>
+
+    <div id="workspaceHighlights" class="workspace-highlights-panel"></div>
+    <div id="workspaceWarnings" class="workspace-warning-panel" style="display:none;"></div>
+    <div id="workspaceRowNotice" class="workspace-warning-panel" style="display:none;"></div>
+    <div id="workspaceActions" class="workspace-actions-row"></div>
+    <div id="workspaceTablePanel" class="workspace-content-panel workspace-table-panel" style="margin-top:0.5rem;">
+      <div class="workspace-panel-head">
+        <div>
+          <p class="workspace-panel-eyebrow">View Output</p>
+          <h3 id="workspaceTableTitle" class="workspace-panel-title">Workspace data</h3>
+        </div>
+      </div>
+      <div id="workspaceTableEmpty" class="workspace-empty-copy" style="display:none;"></div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped" id="workspaceTable">
+          <thead id="workspaceTableHead"></thead>
+          <tbody id="workspaceTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+{% endif %}
+
+  </section>
+
+{% if module_name not in ['sap_reports', 'projects'] %}
+  <aside class="workspace-side-rail">
+    <section class="workspace-assistant-dock">
+      <div class="workspace-panel-head">
+        <div>
+          <p class="workspace-panel-eyebrow">Local Assistant</p>
+          <h3 class="workspace-panel-title">Ask inside this workspace</h3>
+        </div>
+      </div>
+      <div id="workspaceChatAnswer" class="workspace-chat-answer"></div>
+      <div id="workspacePromptLibrary" class="workspace-prompt-library"></div>
+      <div id="workspaceChatSuggestions" class="workspace-suggestion-list"></div>
+      <form id="workspaceChatForm" class="workspace-chat-dock-form">
+        <button type="button" id="workspaceUploadBtn"
+          class="workspace-dock-upload" title="Attach a file">&#x1F4CE;</button>
+        <input id="workspaceChatInput" class="workspace-chat-input" type="text"
+          placeholder="Ask a module-specific question" autocomplete="off" />
+        <button type="submit" class="workspace-dock-send" title="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </section>
+  </aside>
+{% endif %}
+
+  <input type="file" id="workspaceUploadInput" style="display:none;"
+    accept=".csv,.xlsx,.xls,.pdf,.docx,.txt,.ppt,.pptx,.png,.jpg,.jpeg" />
+</div>
+
+<script id="workspaceInitialState" type="application/json">{{ initial_state | tojson }}</script>
+
+{% if module_name == 'projects' %}
+<script>
+(function () {
+  async function pFetch(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) });
+  }
+  function showMsg(el, text, ok) {
+    el.textContent = text;
+    el.className = 'small d-block mt-2 ' + (ok ? 'text-success' : 'text-danger');
+    if (ok) setTimeout(() => { el.textContent = ''; el.className = 'small d-block mt-2'; }, 3000);
+  }
+
+  let currentCard = null;
+  const overlay = document.getElementById('projOverlay');
+
+  function openOverlay(mode) {
+    // Replay entrance animations each time
+    const panel = overlay.querySelector('.proj-overlay-panel');
+    overlay.style.animation = 'none';
+    panel.style.animation = 'none';
+    overlay.style.display = 'flex';
+    overlay.offsetHeight; // force reflow
+    overlay.style.animation = '';
+    panel.style.animation = '';
+    document.getElementById('projViewMode').style.display   = mode === 'view'   ? 'block' : 'none';
+    if (mode === 'view') switchTab('general');
+    document.getElementById('projEditForm').style.display   = mode === 'edit'   ? 'block' : 'none';
+    document.getElementById('projCreateForm').style.display = mode === 'create' ? 'block' : 'none';
+    document.body.style.overflow = 'hidden';
+  }
+  function closeOverlay() {
+    overlay.style.display = 'none';
+    document.body.style.overflow = '';
+    currentCard = null;
+  }
+
+  // ── Tab switching ──
+  const tabPanelMap = { 'general': 'projTabGeneral', 'dept': 'projTabDept' };
+  const tabDataLoaded = {};
+
+  function switchTab(name) {
+    overlay.querySelectorAll('.proj-tab-btn').forEach(b => {
+      b.classList.toggle('is-active', b.dataset.tab === name);
+    });
+    const generalPanel = document.getElementById('projTabGeneral');
+    const deptPanel    = document.getElementById('projTabDept');
+    if (name === 'general') {
+      generalPanel.style.display = '';
+      deptPanel.style.display    = 'none';
+    } else {
+      generalPanel.style.display = 'none';
+      deptPanel.style.display    = '';
+      loadDeptTab(name);
+    }
+  }
+
+  function loadDeptTab(tabName) {
+    const content = document.getElementById('projTabDeptContent');
+    const deptKey = tabName.replace(/^dept-/, '');
+    const matched = [];
+    document.querySelectorAll('.proj-card').forEach(card => {
+      const d = (card.dataset.projectDepartment || 'General').trim();
+      if (d.toLowerCase() === deptKey.toLowerCase()) {
+        matched.push({
+          name:       card.dataset.projectName || '',
+          status:     card.dataset.projectStatus || 'active',
+          assignedTo: card.dataset.projectAssignedTo || '',
+          priority:   card.dataset.projectPriority || 'medium',
+          desc:       card.dataset.projectDesc || '',
+          isActive:   card.dataset.isActive === 'true',
+        });
+      }
+    });
+    if (!matched.length) {
+      content.innerHTML = '<p class="proj-tab-loading">No projects in this department.</p>';
+      return;
+    }
+    content.innerHTML = matched.map(p =>
+      '<div class="proj-dept-item">' +
+        '<div class="proj-dept-item-hd">' +
+          '<strong>' + escHtml(p.name) + '</strong>' +
+          (p.isActive ? ' <span class="proj-dept-active">&#9733;</span>' : '') +
+          '<span class="proj-status-badge status-' + escHtml(p.status.replace(/\s+/g,'-')) + '">' + escHtml(p.status) + '</span>' +
+        '</div>' +
+        (p.desc ? '<p class="proj-dept-item-desc">' + escHtml(p.desc) + '</p>' : '') +
+        '<div class="proj-dept-item-meta">' +
+          (p.assignedTo ? '&#8627; ' + escHtml(p.assignedTo) + ' &nbsp;' : '') +
+          '<span class="proj-dept-priority priority-' + escHtml(p.priority) + '">' + escHtml(p.priority) + '</span>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderAnalytics(container, data) {
+    const cards = data.overview_cards || [];
+    const highlights = data.highlights || [];
+    const warnings = data.warnings || [];
+    const rows = (data.table || {}).rows || [];
+    let html = '';
+    if (warnings.length) {
+      html += '<div class="proj-analytics-warnings">' +
+        warnings.map(w => '<p class="proj-analytics-warn">&#9888; ' + escHtml(w) + '</p>').join('') + '</div>';
+    }
+    if (cards.length) {
+      html += '<div class="proj-analytics-cards">' +
+        cards.map(c => '<div class="proj-analytics-card"><div class="proj-analytics-card-title">' + escHtml(c.title) + '</div><div class="proj-analytics-card-desc">' + escHtml(c.description) + (c.meta ? '<br><span class="proj-analytics-card-meta">' + escHtml(c.meta) + '</span>' : '') + '</div></div>').join('') + '</div>';
+    }
+    if (highlights.length) {
+      html += '<div class="proj-analytics-highlights">' +
+        highlights.map(h => '<div class="proj-analytics-highlight">' + escHtml(h) + '</div>').join('') + '</div>';
+    }
+    if (rows.length) {
+      const isUseCaseRows = rows[0] && ('use_case_name' in rows[0] || 'use_case' in rows[0]);
+      if (isUseCaseRows) {
+        const statusColor = p => ({ 'completed': '#22c55e', 'in progress': '#3b82f6', 'complete': '#22c55e', 'live': '#8b5cf6' }[String(p || '').toLowerCase()] || '#94a3b8');
+        html += '<div class="proj-analytics-usecase-grid">' +
+          rows.map(r => {
+            const name = r.use_case_name || r.use_case || 'Use Case';
+            const dept = r.department || r.dept || '';
+            const prog = r.progress || r.status || 'Active';
+            const desc = r.description || r.desc || '';
+            const hrs = r.monthly_hours_saved || r.hours_saved || '';
+            const pri = r.priority || '';
+            const col = statusColor(prog);
+            return '<div class="proj-analytics-uc-card">' +
+              '<div class="proj-analytics-uc-bar" style="background:' + col + '"></div>' +
+              (dept ? '<span class="proj-analytics-uc-dept">' + escHtml(dept) + '</span>' : '') +
+              '<div class="proj-analytics-uc-name">' + escHtml(name) + '</div>' +
+              (desc ? '<p class="proj-analytics-uc-desc">' + escHtml(desc) + '</p>' : '') +
+              '<div class="proj-analytics-uc-footer">' +
+                '<span class="proj-analytics-uc-badge" style="background:' + col + '22;color:' + col + '">' + escHtml(prog) + '</span>' +
+                (hrs ? '<span class="proj-analytics-uc-meta">' + escHtml(String(hrs)) + ' hrs/mo</span>' : '') +
+                (pri ? '<span class="proj-analytics-uc-pri">' + escHtml(pri) + '</span>' : '') +
+              '</div>' +
+              '</div>';
+          }).join('') + '</div>';
+      } else {
+        const cols = Object.keys(rows[0]);
+        html += '<div class="proj-analytics-table-wrap"><table class="proj-analytics-table"><thead><tr>' +
+          cols.map(c => '<th>' + escHtml(c.replace(/_/g,' ')) + '</th>').join('') +
+          '</tr></thead><tbody>' +
+          rows.map(r => '<tr>' + cols.map(c => '<td>' + escHtml(r[c]) + '</td>').join('') + '</tr>').join('') +
+          '</tbody></table></div>';
+      }
+    } else if (!cards.length && !warnings.length) {
+      html += '<p class="proj-analytics-empty">No data yet. Upload the use-case tracker to populate this view.</p>';
+    }
+    container.innerHTML = html;
+  }
+
+
+  // Populate view mode display from card dataset
+  function populateViewMode(card) {
+    Object.keys(tabDataLoaded).forEach(k => delete tabDataLoaded[k]);
+    // Inject dept tabs from current project cards
+    const tabNav = document.querySelector('.proj-tab-nav');
+    tabNav.querySelectorAll('[data-tab^="dept-"]').forEach(b => b.remove());
+    const depts = new Set();
+    document.querySelectorAll('.proj-card').forEach(c => {
+      const d = (c.dataset.projectDepartment || '').trim();
+      if (d) depts.add(d);
+    });
+    depts.forEach(dept => {
+      const btn = document.createElement('button');
+      btn.className = 'proj-tab-btn';
+      btn.dataset.tab = 'dept-' + dept;
+      btn.setAttribute('role', 'tab');
+      btn.textContent = dept;
+      tabNav.appendChild(btn);
+    });
+    const at   = card.dataset.projectAssignedTo || '';
+    const ab   = card.dataset.projectAssignedBy || '';
+    const dept = card.dataset.projectDepartment || '';
+    const st   = card.dataset.projectStatus     || 'active';
+    document.getElementById('projViewName').textContent = card.dataset.projectName;
+    const badge = document.getElementById('projViewStatus');
+    badge.textContent = st;
+    badge.className = 'proj-status-badge status-' + st.replace(/\s+/g, '-');
+    document.getElementById('projViewDesc').textContent = card.dataset.projectDesc || 'No description.';
+    const atRow = document.getElementById('projViewAssignedToRow');
+    atRow.style.display = at ? 'flex' : 'none';
+    document.getElementById('projViewAssignedTo').textContent = at;
+    const abRow = document.getElementById('projViewAssignedByRow');
+    abRow.style.display = ab ? 'flex' : 'none';
+    document.getElementById('projViewAssignedBy').textContent = ab;
+    const deptRow = document.getElementById('projViewDepartmentRow');
+    deptRow.style.display = dept ? 'flex' : 'none';
+    document.getElementById('projViewDepartment').textContent = dept;
+    const priorityEl = document.getElementById('projViewPriority');
+    const priorityRow = document.getElementById('projViewPriorityRow');
+    const cardPriority = card.dataset.projectPriority || '';
+    if (priorityEl) priorityEl.textContent = cardPriority ? cardPriority.charAt(0).toUpperCase() + cardPriority.slice(1) : '';
+    if (priorityRow) priorityRow.style.display = cardPriority ? 'flex' : 'none';
+    document.getElementById('projActionMsg').textContent = '';
+    const isUseCase = false;
+    const editBtn = document.getElementById('projEditToggleBtn');
+    if (editBtn) editBtn.style.display = 'inline-block';
+    document.getElementById('projMakeActiveBtn').style.display = (isUseCase || card.dataset.isActive === 'true') ? 'none' : 'inline-block';
+    const realCount = document.querySelectorAll('.proj-card').length;
+    document.getElementById('projDeleteBtn').style.display = realCount > 1 ? 'inline-block' : 'none';
+    const eyebrow = document.getElementById('projViewEyebrow');
+    if (eyebrow) eyebrow.textContent = 'Project';
+  }
+
+  // Tab button click delegation
+  document.getElementById('projViewMode').addEventListener('click', function (e) {
+    const btn = e.target.closest('.proj-tab-btn');
+    if (btn && btn.dataset.tab) switchTab(btn.dataset.tab);
+  });
+
+
+  // Card click → view mode
+  document.getElementById('projectList').addEventListener('click', function (e) {
+    const card = e.target.closest('.proj-card');
+    if (!card) return;
+    currentCard = card;
+    populateViewMode(card);
+    openOverlay('view');
+  });
+
+  // Close
+  document.getElementById('projOverlayClose').addEventListener('click', closeOverlay);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeOverlay(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOverlay(); });
+
+  // Edit toggle: view → edit form
+  document.getElementById('projEditToggleBtn').addEventListener('click', function () {
+    if (!currentCard) return;
+    document.getElementById('projEditTitle').textContent = currentCard.dataset.projectName;
+    document.getElementById('projEditId').value = currentCard.dataset.projectId;
+    document.getElementById('projEditName').value = currentCard.dataset.projectName;
+    document.getElementById('projEditDesc').value = currentCard.dataset.projectDesc || '';
+    document.getElementById('projEditStatus').value = currentCard.dataset.projectStatus || 'active';
+    document.getElementById('projEditAssignedTo').value = currentCard.dataset.projectAssignedTo || '';
+    document.getElementById('projEditAssignedBy').value = currentCard.dataset.projectAssignedBy || '';
+    document.getElementById('projEditDepartment').value = currentCard.dataset.projectDepartment || '';
+    document.getElementById('projEditPriority').value = currentCard.dataset.projectPriority || 'medium';
+    document.getElementById('projEditTriggerFrequency').value = currentCard.dataset.projectTriggerFrequency || '';
+    document.getElementById('projEditMsg').textContent = '';
+    openOverlay('edit');
+  });
+  // Cancel edit → back to view
+  document.getElementById('projEditCancelBtn').addEventListener('click', function () { openOverlay('view'); });
+
+  // Save edit
+  document.getElementById('projEditForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = this.querySelector('[type=submit]');
+    const msg = document.getElementById('projEditMsg');
+    btn.disabled = true; btn.textContent = 'Saving\u2026';
+    try {
+      const res = await pFetch('/projects/update', {
+        project_id:   document.getElementById('projEditId').value,
+        project_name: document.getElementById('projEditName').value,
+        description:  document.getElementById('projEditDesc').value,
+        status:       document.getElementById('projEditStatus').value,
+        assigned_to:  document.getElementById('projEditAssignedTo').value,
+        assigned_by:  document.getElementById('projEditAssignedBy').value,
+        department:   document.getElementById('projEditDepartment').value,
+        priority:     document.getElementById('projEditPriority').value,
+        trigger_frequency: document.getElementById('projEditTriggerFrequency').value,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (currentCard) {
+          const name = document.getElementById('projEditName').value;
+          const status = document.getElementById('projEditStatus').value;
+          const desc = document.getElementById('projEditDesc').value;
+          const assignedTo = document.getElementById('projEditAssignedTo').value;
+          const assignedBy = document.getElementById('projEditAssignedBy').value;
+          const dept = document.getElementById('projEditDepartment').value;
+          const priority = document.getElementById('projEditPriority').value;
+          const trigFreq = document.getElementById('projEditTriggerFrequency').value;
+          currentCard.dataset.projectName = name;
+          currentCard.dataset.projectStatus = status;
+          currentCard.dataset.projectDesc = desc;
+          currentCard.dataset.projectAssignedTo = assignedTo;
+          currentCard.dataset.projectAssignedBy = assignedBy;
+          currentCard.dataset.projectDepartment = dept;
+          currentCard.dataset.projectPriority = priority;
+          currentCard.dataset.projectTriggerFrequency = trigFreq;
+          currentCard.querySelector('strong').textContent = name;
+          const badge = currentCard.querySelector('.proj-status-badge');
+          badge.textContent = status;
+          badge.className = 'proj-status-badge status-' + status.replace(/\s+/g, '-');
+          currentCard.querySelector('.proj-card-desc').textContent = desc || 'No description added yet.';
+          const assigneeEl = currentCard.querySelector('.proj-card-assignee-tag');
+          if (assigneeEl) assigneeEl.textContent = assignedTo ? '\u21b3 ' + assignedTo : '';
+          const deptEl = currentCard.querySelector('.proj-card-dept-tag');
+          if (deptEl) deptEl.textContent = dept;
+        }
+        if (currentCard) populateViewMode(currentCard);
+        showMsg(msg, 'Changes saved.', true);
+        setTimeout(() => openOverlay('view'), 900);
+      } else { showMsg(msg, data.error || 'Save failed.', false); }
+    } catch { showMsg(msg, 'Network error.', false); }
+    finally { btn.disabled = false; btn.textContent = 'Save Changes'; }
+  });
+
+  // Make active
+  document.getElementById('projMakeActiveBtn').addEventListener('click', async function () {
+    if (!currentCard) return;
+    this.disabled = true; this.textContent = 'Switching\u2026';
+    try {
+      const res = await pFetch('/projects/select', { project_id: currentCard.dataset.projectId });
+      if (res.ok) location.reload();
+    } catch {}
+    this.disabled = false; this.textContent = 'Make Active';
+  });
+
+  // Delete
+  document.getElementById('projDeleteBtn').addEventListener('click', async function () {
+    if (!currentCard) return;
+    if (!confirm('Delete \u201c' + currentCard.dataset.projectName + '\u201d?')) return;
+    const isActive = currentCard.dataset.isActive === 'true';
+    this.disabled = true; this.textContent = 'Deleting\u2026';
+    try {
+      const res = await pFetch('/projects/delete', { project_id: currentCard.dataset.projectId });
+      const data = await res.json();
+      if (res.ok) {
+        if (isActive) { location.reload(); }
+        else { currentCard.remove(); closeOverlay(); }
+      } else { alert(data.error || 'Delete failed.'); }
+    } catch { alert('Network error.'); }
+    this.disabled = false; this.textContent = 'Delete';
+  });
+
+  // New project
+  document.getElementById('newProjectBtn').addEventListener('click', function () {
+    currentCard = null;
+    document.getElementById('projCreateName').value = '';
+    document.getElementById('projCreateDesc').value = '';
+    document.getElementById('projCreateAssignedTo').value = '';
+    document.getElementById('projCreateAssignedBy').value = '';
+    document.getElementById('projCreateDepartment').value = '';
+    document.getElementById('projCreatePriority').value = 'medium';
+    document.getElementById('projCreateTriggerFrequency').value = '';
+    document.getElementById('projCreateMsg').textContent = '';
+    openOverlay('create');
+  });
+  document.getElementById('projCreateCancelBtn').addEventListener('click', closeOverlay);
+  document.getElementById('projCreateForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const btn = this.querySelector('[type=submit]');
+    const msg = document.getElementById('projCreateMsg');
+    btn.disabled = true; btn.textContent = 'Creating\u2026';
+    try {
+      const res = await pFetch('/projects/create', {
+        project_name: document.getElementById('projCreateName').value,
+        description:  document.getElementById('projCreateDesc').value,
+        assigned_to:  document.getElementById('projCreateAssignedTo').value,
+        assigned_by:  document.getElementById('projCreateAssignedBy').value,
+        department:   document.getElementById('projCreateDepartment').value,
+        priority:     document.getElementById('projCreatePriority').value,
+        trigger_frequency: document.getElementById('projCreateTriggerFrequency').value,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showMsg(msg, 'Created! Switching\u2026', true);
+        setTimeout(() => location.reload(), 700);
+      } else {
+        showMsg(msg, data.error || 'Create failed.', false);
+        btn.disabled = false; btn.textContent = 'Create Project';
+      }
+    } catch {
+      showMsg(msg, 'Network error.', false);
+      btn.disabled = false; btn.textContent = 'Create Project';
+    }
+  });
+
+  // ── Dept filter bar ──
+  (function () {
+    const bar = document.getElementById('projDeptFilterBar');
+    if (!bar) return;
+
+    // Collect unique depts from cards — skip 'General' (covered by All button)
+    const depts = new Set();
+    document.querySelectorAll('#projectList .proj-card').forEach(c => {
+      const d = (c.dataset.projectDepartment || '').trim();
+      if (d && d.toLowerCase() !== 'general') depts.add(d);
+    });
+    const sortedDepts = Array.from(depts).sort((a, b) => a.localeCompare(b));
+    sortedDepts.forEach(dept => {
+      const btn = document.createElement('button');
+      btn.className = 'proj-dept-filter-btn';
+      btn.dataset.dept = dept;
+      btn.textContent = dept;
+      bar.appendChild(btn);
+    });
+
+    let _activeDept = 'all', _activeStatus = 'all';
+    function applyFilter() {
+      let visibleCount = 0;
+      document.querySelectorAll('#projectList .proj-card').forEach(card => {
+        const d = (card.dataset.projectDepartment || 'General').trim();
+        const s = (card.dataset.projectStatus || 'active').trim();
+        const show = (_activeDept === 'all' || d === _activeDept) && (_activeStatus === 'all' || s === _activeStatus);
+        card.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+      });
+      document.querySelectorAll('#projAllTableBody tr').forEach(row => {
+        const d = (row.dataset.dept || 'General').trim();
+        const s = (row.dataset.status || 'active').trim();
+        row.style.display = ((_activeDept === 'all' || d === _activeDept) && (_activeStatus === 'all' || s === _activeStatus)) ? '' : 'none';
+      });
+      const countEl = document.getElementById('projTableCount');
+      if (countEl) {
+        const total = document.querySelectorAll('#projAllTableBody tr').length;
+        countEl.textContent = (_activeDept === 'all' && _activeStatus === 'all')
+          ? '(' + total + ' total)'
+          : '(' + visibleCount + ' shown, ' + total + ' total)';
+      }
+    }
+
+    bar.addEventListener('click', function (e) {
+      const btn = e.target.closest('.proj-dept-filter-btn');
+      if (!btn) return;
+      _activeDept = btn.dataset.dept;
+      bar.querySelectorAll('.proj-dept-filter-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+      applyFilter();
+    });
+
+    const statusBar = document.getElementById('projStatusFilterBar');
+    if (statusBar) {
+      statusBar.addEventListener('click', function (e) {
+        const btn = e.target.closest('.proj-dept-filter-btn');
+        if (!btn) return;
+        _activeStatus = btn.dataset.status;
+        statusBar.querySelectorAll('.proj-dept-filter-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        applyFilter();
+      });
+    }
+  })();
+})();
+</script>
+{% endif %}
+{% endblock %}

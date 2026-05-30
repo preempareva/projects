@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Ask Me{% endblock %}
+
+{% block content %}
+  <div id="appLayout">
+
+    {% if session.get('user_type', 'guest') != 'guest' %}
+    <aside id="sidePane" style="display:flex;">
+      <div class="side-header">
+        <div class="theme-toggle">
+          <input type="checkbox" id="darkModeToggle" />
+          <label for="darkModeToggle" class="toggle-pill">
+            <i class="bi bi-sun-fill"></i>
+          </label>
+        </div>
+        <button id="toggleSidebar" class="icon-btn" title="Toggle Menu">
+          <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
+      </div>
+
+      <div class="side-content">
+        <div class="side-section">
+          <div class="side-title">Dashboards</div>
+        </div>
+      </div>
+    </aside>
+    {% else %}
+    <aside id="sidePane" class="guest-sidebar">
+      <div class="side-header">
+        <div class="theme-toggle">
+          <input type="checkbox" id="darkModeToggle" />
+          <label for="darkModeToggle" class="toggle-pill">
+            <i class="bi bi-sun-fill"></i>
+          </label>
+        </div>
+      </div>
+    </aside>
+    {% endif %}
+
+    <main id="mainContent" style="padding-top:60px;">
+
+      <div id="cellsWrapper" class="d-flex justify-content-center flex-wrap"></div>
+
+      <div class="center-box">
+
+        <form id="queryForm" class="chat-form w-100 position-relative">
+
+          {% if session.get('user_type', 'guest') != 'guest' %}
+          <button type="button"
+                  class="input-icon left-btn"
+                  id="sourceSelector"
+                  title="Select Source">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+          {% endif %}
+
+          <input type="text"
+                 id="userInput"
+                 class="chat-input {% if session.get('user_type', 'guest') != 'guest' %}with-left{% endif %}"
+                 placeholder="Ask Me"
+                 required />
+
+          <button type="button" class="input-icon mic-btn" id="micBtn" style="display: flex;">
+            <i class="bi bi-mic-fill"></i>
+          </button>
+
+          <button type="submit" class="input-icon enter-btn" id="enterBtn" style="display: none;">
+            <i class="bi bi-send-fill"></i>
+          </button>
+          
+          <button type="button" class="input-icon stop-btn" id="stopBtn" style="display:none;">
+            <i class="bi bi-square-fill"></i>
+          </button>
+
+        </form>
+
+        <div id="errorMsg"></div>
+
+        <div id="resultsWrapper" class="results-container" style="display:none;">
+          <div class="table-responsive table-wrapper">
+            <table class="table table-bordered table-striped w-100" id="resultsTable">
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="d1TablesWrapper"></div>
+        <div id="d2TablesWrapper"></div>
+        <div id="d3PlanWrapper"></div>
+        <div id="d4Wrapper"></div>
+        <div id="d5TablesWrapper"></div>
+
+        <div id="salesReportWrapper"></div>
+        <div id="stockReportWrapper"></div>
+        <div id="transitReportWrapper"></div>
+        <div id="ageingVendorLPDWrapper"></div>
+        <div id="ageingBranchWrapper"></div>
+        <div id="vendorBacklogWrapper"></div>
+        <div id="vendorTransitWrapper"></div>
+        <div id="zsalesOrderReportWrapper"></div>
+        <div id="opportunityAnalysisWrapper"></div>
+        <div id="opportunityVsQuotationWrapper"></div>
+      </div>
+
+      <canvas id="chartCanvas"></canvas>
+
+    </main>
+
+  </div> <!-- closes #appLayout -->
+
+<div class="modal fade" id="sourceSelectModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-md">
+    <div class="modal-content shadow-lg rounded-3">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Source Configuration</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label fw-bold text-secondary">Select Department</label>
+        <select id="designationSelect" class="form-select mb-3">
+          <option value="">Loading...</option>
+        </select>
+        <hr>
+        <label class="form-label fw-bold text-secondary">Search Mode</label>
+        <div class="list-group mb-3">
+          <label class="list-group-item d-flex justify-content-between">
+            General AI Search
+            <input type="radio" name="queryMode" value="general" checked>
+          </label>
+          <label class="list-group-item d-flex justify-content-between">
+            SAP HANA Query
+            <input type="radio" name="queryMode" value="sap_hana">
+          </label>
+          <label class="list-group-item d-flex justify-content-between">
+            Excel Query
+            <input type="radio" name="queryMode" value="excel">
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button class="btn btn-primary rounded-pill fw-semibold" data-bs-dismiss="modal">
+          Apply
+        </button>
+      </div>
+    </div>
+  </div>
+</div> <!-- ✅ closes .modal.fade -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const userType = "{{ session.get('user_type', 'guest') }}";
+  sessionStorage.setItem("user_type", userType);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("userInput");
+    const micBtn = document.getElementById("micBtn");
+    const enterBtn = document.getElementById("enterBtn");
+    const sourceBtn = document.getElementById("sourceSelector");
+    const toggleBtn = document.getElementById("toggleSidebar");
+    const sidePane = document.getElementById("sidePane");
+
+    function updateIcons() {
+      const hasText = input.value.trim().length > 0;
+      if (hasText) {
+        micBtn.style.setProperty('display', 'none', 'important');
+        enterBtn.style.setProperty('display', 'flex', 'important');
+      } else {
+        micBtn.style.setProperty('display', 'flex', 'important');
+        enterBtn.style.setProperty('display', 'none', 'important');
+      }
+    }
+
+    input?.addEventListener("input", updateIcons);
+    updateIcons();
+
+    sourceBtn?.addEventListener("click", () => {
+      new bootstrap.Modal(document.getElementById("sourceSelectModal")).show();
+    });
+
+    if (userType !== "guest") {
+      toggleBtn?.addEventListener("click", () => {
+        if (window.innerWidth <= 768) {
+          sidePane.classList.toggle("expanded");
+        } else {
+          sidePane.classList.toggle("collapsed");
+        }
+      });
+
+      document.querySelectorAll(".dashboard-row, .report-row").forEach(item => {
+        item.addEventListener("click", () => {
+          if (window.innerWidth <= 768) {
+            sidePane.classList.remove("expanded");
+          }
+        });
+      });
+
+      function syncSidebarOnResize() {
+        if (window.innerWidth <= 768) {
+          sidePane.classList.remove("collapsed", "expanded");
+        }
+      }
+      window.addEventListener("resize", syncSidebarOnResize);
+    }
+  });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/raphael/2.3.0/raphael.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/justgage/1.3.1/justgage.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.19.3/xlsx.full.min.js"></script>
+
+<script type="module" src="{{ url_for('static', filename='js/form.js') }}"></script>
+{% endblock %}
+

@@ -1,0 +1,35 @@
+[Unit]
+Description=Apex Sales Intelligence (Gunicorn)
+After=network.target redis-server.service
+Requires=redis-server.service
+
+[Service]
+Type=exec
+User=__APEX_USER__
+Group=__APEX_USER__
+WorkingDirectory=__APEX_DIR__
+Environment="PATH=__APEX_DIR__/venv/bin"
+EnvironmentFile=__APEX_DIR__/.env
+
+ExecStart=__APEX_DIR__/venv/bin/gunicorn app:app \
+    --bind 127.0.0.1:5000 \
+    --workers 4 \
+    --worker-class gevent \
+    --timeout 120 \
+    --keep-alive 5 \
+    --log-level info \
+    --access-logfile - \
+    --error-logfile -
+
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=apex
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

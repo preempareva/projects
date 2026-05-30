@@ -1,0 +1,396 @@
+/* ── RPTech × Quantum Service Tickets — Apex-integrated theme ─────── */
+
+/* Sidebar nav accents */
+.tk-nav-service { border-left: 3px solid #7c3aed !important; }
+.tk-nav-service .workspace-module-link-label { color: #7c3aed !important; }
+.tk-nav-inventory { border-left: 3px solid #0891b2 !important; }
+
+/* ── KPI strip ──────────────────────────────────────────────────────── */
+.tk-kpi-strip {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.5rem 2rem 0;
+}
+.tk-kpi-card {
+  flex: 1;
+  min-width: 130px;
+  background: #fff;
+  border: 1px solid rgba(226,232,240,0.9);
+  border-top: 3px solid #7c3aed;
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transition: box-shadow 0.18s;
+}
+.tk-kpi-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.07); }
+.tk-kpi-card.tk-kpi-open    { border-top-color: #ef4444; }
+.tk-kpi-card.tk-kpi-assigned{ border-top-color: #f59e0b; }
+.tk-kpi-card.tk-kpi-closed  { border-top-color: #14b8a6; }
+.tk-kpi-card.tk-kpi-alert   { border-top-color: #7c3aed; }
+.tk-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tk-kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1;
+}
+
+/* ── Role tab nav ───────────────────────────────────────────────────── */
+.tk-role-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 1.25rem 2rem 0;
+  border-bottom: 1px solid rgba(226,232,240,0.9);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tk-role-nav::-webkit-scrollbar { display: none; }
+.tk-role-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.1rem;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  margin-bottom: -1px;
+}
+.tk-role-btn:hover { color: #7c3aed; background: rgba(124,58,237,0.05); }
+.tk-role-btn.active {
+  color: #7c3aed;
+  border-bottom-color: #7c3aed;
+  background: rgba(124,58,237,0.06);
+  font-weight: 600;
+}
+
+/* ── Panes ──────────────────────────────────────────────────────────── */
+.tk-pane { display: none; }
+.tk-pane.active { display: block; animation: tkFadeUp 0.2s ease; }
+@keyframes tkFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.tk-pane-inner { padding: 1.5rem 2rem; }
+
+/* ── Section headers ────────────────────────────────────────────────── */
+.tk-section-head { margin-bottom: 1.2rem; }
+.tk-section-head h3 { font-size: 1rem; font-weight: 600; color: #0f172a; margin: 0 0 0.2rem; }
+.tk-section-head p  { font-size: 0.83rem; color: #64748b; margin: 0; }
+.tk-divider { border: none; border-top: 1px solid rgba(226,232,240,0.8); margin: 2rem 0 1.5rem; }
+
+/* ── Forms ──────────────────────────────────────────────────────────── */
+.tk-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.tk-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.tk-field--full { grid-column: 1 / -1; }
+.tk-field label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tk-field input,
+.tk-field select,
+.tk-field textarea {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(203,213,225,0.9);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  color: #0f172a;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  outline: none;
+  width: 100%;
+}
+.tk-field input:focus,
+.tk-field select:focus,
+.tk-field textarea:focus {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124,58,237,0.1);
+}
+.tk-field textarea { resize: vertical; min-height: 80px; }
+.tk-form-footer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(226,232,240,0.7);
+}
+
+/* ── Toolbar row ────────────────────────────────────────────────────── */
+.tk-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* ── Tables ─────────────────────────────────────────────────────────── */
+.tk-table-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(226,232,240,0.9);
+  border-radius: 12px;
+}
+.tk-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.tk-table th {
+  padding: 0.75rem 1rem;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: left;
+  border-bottom: 1px solid rgba(226,232,240,0.9);
+  white-space: nowrap;
+}
+.tk-table td {
+  padding: 0.75rem 1rem;
+  color: #334155;
+  border-bottom: 1px solid rgba(241,245,249,0.9);
+  vertical-align: middle;
+}
+.tk-table tr:last-child td { border-bottom: none; }
+.tk-table tbody tr:hover td { background: rgba(248,250,252,0.8); cursor: pointer; }
+.tk-table .tk-empty td {
+  text-align: center;
+  color: #94a3b8;
+  padding: 2.5rem;
+  font-style: italic;
+}
+
+/* ── Status badges ──────────────────────────────────────────────────── */
+.tk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.tk-badge.OPEN     { color: #b91c1c; background: rgba(239,68,68,0.1);  border: 1px solid rgba(239,68,68,0.25); }
+.tk-badge.ASSIGNED { color: #92400e; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25); }
+.tk-badge.CLOSED   { color: #0f766e; background: rgba(20,184,166,0.1); border: 1px solid rgba(20,184,166,0.25); }
+
+/* ── Assign select ──────────────────────────────────────────────────── */
+.tk-assign-sel {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  border: 1px solid rgba(203,213,225,0.9);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ── Engineer cards ─────────────────────────────────────────────────── */
+.tk-engineer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px,1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.tk-engineer-card {
+  background: #fff;
+  border: 1px solid rgba(226,232,240,0.9);
+  border-top: 3px solid #7c3aed;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.tk-engineer-card strong { font-size: 0.85rem; color: #0f172a; }
+.tk-engineer-card span   { font-size: 0.75rem; color: #64748b; }
+
+/* ── Messages ───────────────────────────────────────────────────────── */
+.tk-msg {
+  font-size: 0.83rem;
+  font-weight: 500;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  display: none;
+}
+.tk-msg.show { display: inline-flex; }
+.tk-msg.ok  { color: #0f766e; background: rgba(20,184,166,0.1); }
+.tk-msg.err { color: #b91c1c; background: rgba(239,68,68,0.1); }
+
+/* ── Slide-in detail panel ──────────────────────────────────────────── */
+.tk-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,0.4);
+  z-index: 500;
+  backdrop-filter: blur(2px);
+}
+.tk-overlay.open { display: flex; justify-content: flex-end; }
+.tk-panel {
+  width: min(520px, 95vw);
+  height: 100vh;
+  background: #fff;
+  overflow-y: auto;
+  box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+  animation: tkSlideIn 0.25s ease;
+  display: flex;
+  flex-direction: column;
+}
+@keyframes tkSlideIn {
+  from { transform: translateX(30px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+.tk-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1.5rem;
+  border-bottom: 1px solid rgba(226,232,240,0.9);
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+}
+.tk-panel-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7c3aed;
+  margin: 0 0 0.25rem;
+}
+.tk-panel-title { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0; }
+.tk-panel-close {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+.tk-panel-close:hover { color: #0f172a; background: #f1f5f9; }
+.tk-panel-body { padding: 1.5rem; flex: 1; }
+.tk-panel-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.5rem;
+  align-items: baseline;
+}
+.tk-panel-row dt {
+  font-weight: 600;
+  color: #64748b;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tk-panel-row dd { color: #0f172a; margin: 0; font-size: 0.87rem; }
+.tk-panel-section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #475569;
+  margin: 1.25rem 0 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(226,232,240,0.8);
+}
+.tk-note-item {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.83rem;
+  color: #334155;
+}
+.tk-note-ts { font-size: 0.72rem; color: #94a3b8; margin-top: 0.2rem; }
+.tk-note-form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.tk-note-form textarea {
+  flex: 1;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(203,213,225,0.9);
+  border-radius: 8px;
+  font-size: 0.83rem;
+  resize: none;
+  height: 60px;
+  outline: none;
+  background: #fff;
+  color: #0f172a;
+}
+.tk-note-form textarea:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.1); }
+
+/* ── Dark mode ──────────────────────────────────────────────────────── */
+body.dark-mode .tk-kpi-card { background: #1e293b; border-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-kpi-value { color: #e2e8f0; }
+body.dark-mode .tk-kpi-label { color: #94a3b8; }
+
+body.dark-mode .tk-role-nav { border-bottom-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-role-btn { color: #94a3b8; }
+body.dark-mode .tk-role-btn:hover  { color: #a78bfa; background: rgba(124,58,237,0.1); }
+body.dark-mode .tk-role-btn.active { color: #a78bfa; border-bottom-color: #a78bfa; background: rgba(124,58,237,0.12); font-weight: 600; }
+
+body.dark-mode .tk-section-head h3 { color: #e2e8f0; }
+body.dark-mode .tk-section-head p  { color: #94a3b8; }
+body.dark-mode .tk-divider { border-top-color: rgba(51,65,85,0.8); }
+
+body.dark-mode .tk-field label { color: #94a3b8; }
+body.dark-mode .tk-field input,
+body.dark-mode .tk-field select,
+body.dark-mode .tk-field textarea {
+  background: #0f172a; border-color: rgba(51,65,85,0.9); color: #e2e8f0;
+}
+body.dark-mode .tk-field input:focus,
+body.dark-mode .tk-field select:focus,
+body.dark-mode .tk-field textarea:focus {
+  border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,0.15);
+}
+body.dark-mode .tk-form-footer { border-top-color: rgba(51,65,85,0.8); }
+
+body.dark-mode .tk-table-wrap  { border-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-table th    { background: #1e293b; color: #94a3b8; border-bottom-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-table td    { color: #cbd5e1; border-bottom-color: rgba(30,41,59,0.9); }
+body.dark-mode .tk-table tbody tr:hover td { background: rgba(30,41,59,0.6); }
+body.dark-mode .tk-table .tk-empty td { color: #475569; }
+
+body.dark-mode .tk-assign-sel  { background: #1e293b; border-color: rgba(51,65,85,0.9); color: #e2e8f0; }
+
+body.dark-mode .tk-engineer-card { background: #1e293b; border-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-engineer-card strong { color: #e2e8f0; }
+body.dark-mode .tk-engineer-card span   { color: #94a3b8; }
+
+body.dark-mode .tk-panel           { background: #0f172a; }
+body.dark-mode .tk-panel-head      { background: #0f172a; border-bottom-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-panel-title     { color: #e2e8f0; }
+body.dark-mode .tk-panel-close     { color: #94a3b8; }
+body.dark-mode .tk-panel-close:hover { color: #e2e8f0; background: #1e293b; }
+body.dark-mode .tk-panel-row dt    { color: #94a3b8; }
+body.dark-mode .tk-panel-row dd    { color: #cbd5e1; }
+body.dark-mode .tk-panel-section-title { color: #94a3b8; border-top-color: rgba(51,65,85,0.8); }
+body.dark-mode .tk-note-item       { background: #1e293b; color: #cbd5e1; }
+body.dark-mode .tk-note-ts         { color: #475569; }
+body.dark-mode .tk-note-form textarea { background: #1e293b; border-color: rgba(51,65,85,0.9); color: #e2e8f0; }
+body.dark-mode .tk-note-form textarea:focus { border-color: #a78bfa; }
+body.dark-mode .tk-overlay { background: rgba(0,0,0,0.6); }

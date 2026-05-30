@@ -1,0 +1,865 @@
+{% extends "base.html" %}
+{% block title %}Invoice Extractor — APEX{% endblock %}
+
+{% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..60,400;12..60,700;12..60,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:          #f8fafc;
+  --surface:     #ffffff;
+  --surface2:    #f1f5f9;
+  --border:      rgba(0,0,0,0.08);
+  --border-md:   rgba(0,0,0,0.13);
+  --teal:        #0099bb;
+  --teal-dim:    rgba(0,153,187,0.10);
+  --teal-glow:   rgba(0,153,187,0.22);
+  --green:       #059669;
+  --green-dim:   rgba(5,150,105,0.12);
+  --red:         #dc2626;
+  --red-dim:     rgba(220,38,38,0.13);
+  --amber:       #d97706;
+  --amber-dim:   rgba(217,119,6,0.12);
+  --purple:      #6d28d9;
+  --ink:         #1e293b;
+  --muted:       #64748b;
+  --mono:        'JetBrains Mono', monospace;
+  --display:     'Bricolage Grotesque', sans-serif;
+}
+body.dark-mode {
+  --bg:          #0d0f14;
+  --surface:     #13161e;
+  --surface2:    #1a1e2a;
+  --border:      rgba(255,255,255,0.08);
+  --border-md:   rgba(255,255,255,0.13);
+  --teal:        #00d4ff;
+  --teal-dim:    rgba(0,212,255,0.10);
+  --teal-glow:   rgba(0,212,255,0.22);
+  --green:       #10b981;
+  --green-dim:   rgba(16,185,129,0.12);
+  --red:         #ef4444;
+  --red-dim:     rgba(239,68,68,0.13);
+  --amber:       #f59e0b;
+  --amber-dim:   rgba(245,158,11,0.12);
+  --purple:      #7c3aed;
+  --ink:         #e2e8f0;
+  --muted:       #64748b;
+}
+
+/* ── Page shell ─────────────────────────────────────────────────────────── */
+.px-page {
+  padding: 90px 28px 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.px-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.px-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 6px;
+}
+
+.px-title {
+  font-family: var(--display);
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: var(--ink);
+  line-height: 1.05;
+  margin: 0 0 6px;
+}
+
+.px-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* ── Column badges ───────────────────────────────────────────────────────── */
+.px-col-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 28px;
+}
+.px-col-tag {
+  background: var(--surface2);
+  border: 1px solid var(--border-md);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--teal);
+}
+
+/* ── Layout grid ────────────────────────────────────────────────────────── */
+.px-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .px-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Cards ──────────────────────────────────────────────────────────────── */
+.px-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+}
+.px-card-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+/* ── Drop zone ──────────────────────────────────────────────────────────── */
+.px-drop {
+  background: var(--surface2);
+  border: 2px dashed var(--border-md);
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  margin-bottom: 14px;
+}
+.px-drop:hover, .px-drop.over {
+  border-color: var(--teal);
+  background: var(--teal-dim);
+}
+.px-drop-icon {
+  font-size: 36px;
+  display: block;
+  margin-bottom: 10px;
+}
+.px-drop-title {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.px-drop-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.px-drop-sub span {
+  color: var(--teal);
+  cursor: pointer;
+}
+
+/* ── File chips ─────────────────────────────────────────────────────────── */
+.px-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.px-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 12px;
+  animation: chipIn .18s ease;
+}
+@keyframes chipIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.px-chip-name {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.px-chip-size {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+.px-chip-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.px-chip-rm {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.px-chip-rm:hover { color: var(--red); }
+
+.px-chip.processing .px-chip-name  { color: var(--teal); }
+.px-chip.processing .px-chip-badge { background: var(--teal-dim); color: var(--teal); }
+.px-chip.done       .px-chip-name  { color: var(--green); }
+.px-chip.done       .px-chip-badge { background: var(--green-dim); color: var(--green); }
+.px-chip.error      .px-chip-name  { color: var(--red); }
+.px-chip.error      .px-chip-badge { background: var(--red-dim); color: var(--red); }
+
+/* ── Progress bar ───────────────────────────────────────────────────────── */
+.px-prog-wrap { margin-bottom: 14px; display: none; }
+.px-prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.px-prog-track {
+  height: 3px;
+  background: var(--border-md);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.px-prog-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 2px;
+  width: 0%;
+  transition: width .35s ease;
+  box-shadow: 0 0 6px var(--teal-glow);
+}
+
+/* ── Action buttons ─────────────────────────────────────────────────────── */
+.px-btn-go {
+  width: 100%;
+  padding: 13px;
+  background: var(--teal);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.2px;
+  cursor: pointer;
+  transition: opacity .2s, transform .2s, box-shadow .2s;
+  margin-bottom: 10px;
+}
+.px-btn-go:hover:not(:disabled) {
+  box-shadow: 0 0 18px var(--teal-glow);
+  transform: translateY(-1px);
+}
+.px-btn-go:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+.px-btn-clear {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.px-btn-clear:hover { color: var(--ink); border-color: var(--border-md); }
+
+/* ── KPI mini stats ─────────────────────────────────────────────────────── */
+.px-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.px-stat {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.px-stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.px-stat-value {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--teal);
+}
+
+/* ── Results panel ──────────────────────────────────────────────────────── */
+.px-results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.px-results-title {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  color: var(--ink);
+}
+.px-results-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.px-btn-dl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 18px;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, transform .2s, box-shadow .2s;
+  white-space: nowrap;
+}
+.px-btn-dl:hover:not(:disabled) {
+  background: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(16,185,129,.3);
+}
+.px-btn-dl:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* ── Company tabs ───────────────────────────────────────────────────────── */
+.px-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.px-tab {
+  padding: 5px 13px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  transition: all .15s;
+}
+.px-tab:hover { border-color: var(--border-md); color: var(--ink); }
+.px-tab.active { background: var(--teal); color: #000; border-color: var(--teal); font-weight: 700; }
+.px-tab .cnt {
+  display: inline-block;
+  background: rgba(0,0,0,.18);
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 5px;
+  font-size: 10px;
+}
+.px-tab:not(.active) .cnt { background: var(--surface); color: var(--muted); }
+
+/* ── Data table ─────────────────────────────────────────────────────────── */
+.px-table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.px-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.px-table thead tr {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border-md);
+}
+.px-table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+.px-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  vertical-align: top;
+}
+.px-table tr:last-child td { border-bottom: none; }
+.px-table tr:hover td { background: var(--surface2); }
+.px-table td.mono { font-family: var(--mono); font-size: 11px; }
+.px-table td.amt  { font-family: var(--mono); font-size: 11px; color: var(--green); font-weight: 500; }
+.px-table td.dim  { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.px-table td.desc { max-width: 200px; line-height: 1.4; }
+
+/* ── Empty state ────────────────────────────────────────────────────────── */
+.px-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  color: var(--muted);
+  text-align: center;
+  gap: 12px;
+}
+.px-empty-icon { font-size: 36px; opacity: .3; }
+.px-empty-text { font-size: 13px; }
+
+/* ── Toast ──────────────────────────────────────────────────────────────── */
+#pxToast {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  background: var(--surface2);
+  border: 1px solid var(--border-md);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+  z-index: 9999;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+  max-width: 320px;
+}
+#pxToast.show { opacity: 1; transform: translateY(0); }
+#pxToast.ok   { border-color: var(--green); color: var(--green); }
+#pxToast.err  { border-color: var(--red);   color: var(--red); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell">
+
+  {# ── Left sidebar ─────────────────────────────────────────────────── #}
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+    <div class="workspace-module-info">
+      <p class="workspace-nav-eyebrow">Document Intelligence</p>
+      <p class="workspace-module-info-desc">AI-powered PDF invoice extraction and Excel export.</p>
+    </div>
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link" href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.description or '' }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link is-active tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  {# ── Main content ──────────────────────────────────────────────────── #}
+  <section class="workspace-main">
+<div class="px-page" style="padding-top:0;">
+
+  <!-- Header -->
+  <div class="px-header">
+    <div>
+      <div class="px-eyebrow">Document Intelligence</div>
+      <h1 class="px-title">Invoice Extractor</h1>
+      <p class="px-sub">Drop any commercial invoice PDF — AI maps every field automatically.</p>
+    </div>
+  </div>
+
+  <!-- Column schema badges -->
+  <div class="px-col-strip">
+    <span class="px-col-tag">Invoice No</span>
+    <span class="px-col-tag">Invoice Date</span>
+    <span class="px-col-tag">PO#</span>
+    <span class="px-col-tag">Line#</span>
+    <span class="px-col-tag">Model / Item#</span>
+    <span class="px-col-tag">Description</span>
+    <span class="px-col-tag">Qty</span>
+    <span class="px-col-tag">Unit Price</span>
+    <span class="px-col-tag">Amount</span>
+    <span class="px-col-tag">COO</span>
+  </div>
+
+  <div class="px-grid">
+
+    <!-- ── LEFT: Upload panel ──────────────────────────────────────────── -->
+    <div>
+      <div class="px-card">
+        <div class="px-card-title">Upload PDFs</div>
+
+        <div class="px-drop" id="pxDrop" onclick="document.getElementById('pxInput').click()">
+          <span class="px-drop-icon">📄</span>
+          <div class="px-drop-title">Drop invoices here</div>
+          <div class="px-drop-sub">Multiple files · or <span>browse</span></div>
+        </div>
+        <input type="file" id="pxInput" accept="application/pdf" multiple style="display:none">
+
+        <div class="px-chips" id="pxChips"></div>
+
+        <div class="px-prog-wrap" id="pxProgWrap">
+          <div class="px-prog-row">
+            <span id="pxProgText">Processing…</span>
+            <span id="pxProgPct">0%</span>
+          </div>
+          <div class="px-prog-track"><div class="px-prog-fill" id="pxProgFill"></div></div>
+        </div>
+
+        <button class="px-btn-go" id="pxBtnGo" disabled onclick="pxStartExtraction()">
+          Extract → Excel
+        </button>
+        <button class="px-btn-clear" onclick="pxClearAll()">Clear all</button>
+      </div>
+
+      <div class="px-stats mt-3">
+        <div class="px-stat">
+          <div class="px-stat-label">Files</div>
+          <div class="px-stat-value" id="pxStatFiles">0</div>
+        </div>
+        <div class="px-stat">
+          <div class="px-stat-label">Rows</div>
+          <div class="px-stat-value" id="pxStatRows">0</div>
+        </div>
+        <div class="px-stat">
+          <div class="px-stat-label">Vendors</div>
+          <div class="px-stat-value" id="pxStatVendors">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: Results panel ────────────────────────────────────────── -->
+    <div class="px-card">
+      <div class="px-results-header">
+        <div>
+          <div class="px-results-title">Extracted Data</div>
+          <div class="px-results-sub" id="pxResultsSub">Upload and extract PDFs to see results</div>
+        </div>
+        <button class="px-btn-dl" id="pxBtnDl" onclick="pxDownload()" disabled>
+          <i class="bi bi-file-earmark-excel"></i> Download Excel
+        </button>
+      </div>
+
+      <div class="px-tabs" id="pxTabs"></div>
+
+      <div id="pxTableArea">
+        <div class="px-empty">
+          <div class="px-empty-icon">📋</div>
+          <div class="px-empty-text">No data yet — extract a PDF to begin</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+  </section>
+</div>
+
+<div id="pxToast"></div>
+
+<script>
+/* ── State ───────────────────────────────────────────────────────────────── */
+let pxFiles    = [];          // File[]
+let pxAllData  = {};          // { vendorName: [rows] }
+let pxActiveVendor = null;
+
+/* ── Drop zone ───────────────────────────────────────────────────────────── */
+const dropEl = document.getElementById('pxDrop');
+dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('over'); });
+dropEl.addEventListener('dragleave', () => dropEl.classList.remove('over'));
+dropEl.addEventListener('drop', e => {
+  e.preventDefault();
+  dropEl.classList.remove('over');
+  pxAddFiles([...e.dataTransfer.files].filter(f => f.name.toLowerCase().endsWith('.pdf')));
+});
+document.getElementById('pxInput').addEventListener('change', e => {
+  pxAddFiles([...e.target.files]);
+  e.target.value = '';
+});
+
+function pxAddFiles(newFiles) {
+  newFiles.forEach(f => { if (!pxFiles.find(x => x.name === f.name)) pxFiles.push(f); });
+  pxRenderChips();
+}
+
+function pxRemoveFile(i) {
+  pxFiles.splice(i, 1);
+  pxRenderChips();
+}
+
+function pxRenderChips() {
+  const el = document.getElementById('pxChips');
+  el.innerHTML = pxFiles.map((f, i) => {
+    const sz = f.size < 1048576
+      ? (f.size / 1024).toFixed(1) + ' KB'
+      : (f.size / 1048576).toFixed(1) + ' MB';
+    return `<div class="px-chip" id="chip-${i}">
+      <span>📄</span>
+      <span class="px-chip-name" title="${f.name}">${f.name}</span>
+      <span class="px-chip-size">${sz}</span>
+      <span class="px-chip-badge">pending</span>
+      <span class="px-chip-rm" onclick="pxRemoveFile(${i})">×</span>
+    </div>`;
+  }).join('');
+  document.getElementById('pxStatFiles').textContent = pxFiles.length;
+  document.getElementById('pxBtnGo').disabled = pxFiles.length === 0;
+}
+
+function pxSetChip(i, state, label) {
+  const chip = document.getElementById(`chip-${i}`);
+  if (!chip) return;
+  chip.className = `px-chip ${state}`;
+  chip.querySelector('.px-chip-badge').textContent = label;
+}
+
+function pxSetProgress(done, total, text) {
+  const pct = total > 0 ? Math.round(done / total * 100) : 0;
+  document.getElementById('pxProgFill').style.width = pct + '%';
+  document.getElementById('pxProgText').textContent = text;
+  document.getElementById('pxProgPct').textContent = pct + '%';
+}
+
+/* ── Extraction ──────────────────────────────────────────────────────────── */
+async function pxStartExtraction() {
+  if (!pxFiles.length) return;
+  pxAllData = {};
+  document.getElementById('pxBtnGo').disabled = true;
+  document.getElementById('pxProgWrap').style.display = 'block';
+  document.getElementById('pxBtnDl').disabled = true;
+
+  for (let i = 0; i < pxFiles.length; i++) {
+    const f = pxFiles[i];
+    pxSetChip(i, 'processing', 'extracting…');
+    pxSetProgress(i, pxFiles.length, f.name);
+
+    const fd = new FormData();
+    fd.append('pdf', f);
+
+    try {
+      const res  = await fetch('/pdf-extractor/extract', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        pxSetChip(i, 'error', 'error');
+        pxToast('❌ ' + (data.error || 'Unknown error'), 'err');
+        continue;
+      }
+
+      const vendor = data.vendor_name || 'Unknown';
+      const rows   = Array.isArray(data.rows) ? data.rows : [];
+      if (!pxAllData[vendor]) pxAllData[vendor] = [];
+      pxAllData[vendor].push(...rows);
+      pxSetChip(i, 'done', rows.length + ' rows');
+
+    } catch (err) {
+      pxSetChip(i, 'error', 'failed');
+      pxToast('Network error on ' + f.name, 'err');
+    }
+  }
+
+  pxSetProgress(pxFiles.length, pxFiles.length, 'Done');
+  document.getElementById('pxBtnGo').disabled = false;
+
+  const totalRows = Object.values(pxAllData).flat().length;
+  const vendors   = Object.keys(pxAllData).length;
+
+  document.getElementById('pxStatRows').textContent    = totalRows;
+  document.getElementById('pxStatVendors').textContent = vendors;
+
+  if (totalRows > 0) {
+    document.getElementById('pxBtnDl').disabled = false;
+    document.getElementById('pxResultsSub').textContent =
+      `${totalRows} rows · ${vendors} vendor sheet${vendors !== 1 ? 's' : ''} in Excel`;
+    pxBuildTabs();
+    pxToast(`✓ ${totalRows} rows from ${pxFiles.length} file(s)`, 'ok');
+  } else {
+    document.getElementById('pxResultsSub').textContent = 'No data could be extracted.';
+    pxToast('No rows extracted — check PDF content', 'err');
+  }
+}
+
+/* ── Company tabs ────────────────────────────────────────────────────────── */
+function pxBuildTabs() {
+  const wrap = document.getElementById('pxTabs');
+  wrap.innerHTML = '';
+  const vendors = Object.keys(pxAllData);
+  vendors.forEach((v, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'px-tab' + (idx === 0 ? ' active' : '');
+    btn.innerHTML = `${v}<span class="cnt">${pxAllData[v].length}</span>`;
+    btn.onclick = () => pxSwitchTab(v, btn);
+    wrap.appendChild(btn);
+    if (idx === 0) { pxActiveVendor = v; pxRenderTable(pxAllData[v]); }
+  });
+}
+
+function pxSwitchTab(vendor, btn) {
+  document.querySelectorAll('.px-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  pxActiveVendor = vendor;
+  pxRenderTable(pxAllData[vendor]);
+}
+
+/* ── Table render ────────────────────────────────────────────────────────── */
+function pxRenderTable(rows) {
+  const area = document.getElementById('pxTableArea');
+  if (!rows || !rows.length) {
+    area.innerHTML = `<div class="px-empty"><div class="px-empty-icon">📋</div><div class="px-empty-text">No rows for this vendor</div></div>`;
+    return;
+  }
+
+  const fmtAmt = v => {
+    const n = parseFloat(String(v).replace(/,/g, ''));
+    return !isNaN(n) ? n.toLocaleString('en-US', {minimumFractionDigits: 2}) : (v || '—');
+  };
+
+  const bodyRows = rows.map(r => `
+    <tr>
+      <td class="mono">${r.invoice_no    || '—'}</td>
+      <td class="dim" >${r.invoice_date  || '—'}</td>
+      <td class="mono">${r.po_no         || '—'}</td>
+      <td class="mono">${r.line_no       || '—'}</td>
+      <td class="mono">${r.model_item_no || '—'}</td>
+      <td class="desc">${r.description   || '—'}</td>
+      <td class="mono">${r.qty           || '—'}</td>
+      <td class="mono">${r.unit_price    || '—'}</td>
+      <td class="amt" >${fmtAmt(r.amount)}</td>
+      <td class="dim" >${r.coo           || '—'}</td>
+    </tr>`).join('');
+
+  area.innerHTML = `
+    <div class="px-table-wrap">
+      <table class="px-table">
+        <thead>
+          <tr>
+            <th>Invoice No</th><th>Date</th><th>PO#</th><th>Line#</th>
+            <th>Model / Item#</th><th>Description</th><th>Qty</th>
+            <th>Unit Price</th><th>Amount</th><th>COO</th>
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>`;
+}
+
+/* ── Download ─────────────────────────────────────────────────────────────── */
+async function pxDownload() {
+  const btn = document.getElementById('pxBtnDl');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Generating…';
+  try {
+    const res  = await fetch('/pdf-extractor/download-excel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ all_data: pxAllData }),
+    });
+    if (!res.ok) throw new Error('Server error');
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = 'extracted_invoices.xlsx'; a.click();
+    URL.revokeObjectURL(url);
+    pxToast('✓ Excel downloaded!', 'ok');
+  } catch (e) {
+    pxToast('Download failed', 'err');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-file-earmark-excel"></i> Download Excel';
+}
+
+/* ── Clear ───────────────────────────────────────────────────────────────── */
+function pxClearAll() {
+  pxFiles = []; pxAllData = {}; pxActiveVendor = null;
+  document.getElementById('pxChips').innerHTML = '';
+  document.getElementById('pxProgWrap').style.display = 'none';
+  document.getElementById('pxBtnGo').disabled  = true;
+  document.getElementById('pxBtnDl').disabled  = true;
+  document.getElementById('pxStatFiles').textContent   = '0';
+  document.getElementById('pxStatRows').textContent    = '0';
+  document.getElementById('pxStatVendors').textContent = '0';
+  document.getElementById('pxTabs').innerHTML = '';
+  document.getElementById('pxResultsSub').textContent  = 'Upload and extract PDFs to see results';
+  document.getElementById('pxTableArea').innerHTML     =
+    `<div class="px-empty"><div class="px-empty-icon">📋</div><div class="px-empty-text">No data yet — extract a PDF to begin</div></div>`;
+}
+
+/* ── Toast ───────────────────────────────────────────────────────────────── */
+let pxToastTimer;
+function pxToast(msg, type = '') {
+  const el = document.getElementById('pxToast');
+  el.textContent = msg;
+  el.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(pxToastTimer);
+  pxToastTimer = setTimeout(() => { el.className = ''; }, 3200);
+}
+</script>
+{% endblock %}

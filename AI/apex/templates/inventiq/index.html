@@ -1,0 +1,583 @@
+{% extends "base.html" %}
+{% block title %}InventIQ — APEX{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inventory.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell">
+
+  {# ── Left sidebar ─────────────────────────────────────────────────── #}
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+    <div class="workspace-module-info">
+      <p class="workspace-nav-eyebrow">Inventory Intelligence</p>
+      <p class="workspace-module-info-desc">AutoStock &middot; InventIQ &middot; LiveStock &mdash; unified stock management.</p>
+    </div>
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link" href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.description or '' }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link is-active tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  {# ── Main content ──────────────────────────────────────────────────── #}
+  <section class="workspace-main">
+  <div class="inv-page" style="padding-top:0;min-height:unset;background:transparent;">
+
+  <!-- App Header -->
+  <div class="inv-app-header">
+    <div>
+      <div class="inv-app-eyebrow">Inventory Intelligence</div>
+      <h1 class="inv-app-title">InventIQ</h1>
+      <p class="inv-app-subtitle">WOS Analytics · Fill Days · Transfer Planner</p>
+    </div>
+    <div class="inv-app-actions">
+      <button class="inv-btn inv-btn-primary" onclick="iqSapSync()" id="sapSyncBtn">
+        <i class="bi bi-cloud-download"></i> Sync from SAP
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="inv-tab-nav">
+    <button class="inv-tab-btn active" id="tab-upload"   onclick="iqTab('upload',this)"><i class="bi bi-cloud-upload"></i> Data Upload</button>
+    <button class="inv-tab-btn"        id="tab-wos"      onclick="iqTab('wos',this)"><i class="bi bi-bar-chart"></i> WOS Dashboard</button>
+    <button class="inv-tab-btn"        id="tab-filldays" onclick="iqTab('filldays',this)"><i class="bi bi-hourglass-split"></i> Fill Days</button>
+    <button class="inv-tab-btn"        id="tab-transfer" onclick="iqTab('transfer',this)"><i class="bi bi-arrow-left-right"></i> Transfer Planner</button>
+  </div>
+
+  <!-- ═══════════════════ TAB: Upload ═══════════════════════════ -->
+  <div id="panel-upload">
+    <div class="row g-3">
+      <!-- Stock Master -->
+      <div class="col-md-4">
+        <div class="inv-card h-100">
+          <div class="inv-card-header">
+            <div class="inv-card-title">Stock Master</div>
+            <span id="status-stock_master" class="inv-card-meta"></span>
+          </div>
+          <p class="dim" style="font-size:12px;margin-bottom:16px;">sku · location · stock_qty · avg_daily_sales · category</p>
+          <div class="inv-drop-zone" id="drop-stock_master"
+            onclick="document.getElementById('file-stock_master').click()"
+            ondragover="iqDragOver(event,'stock_master')"
+            ondragleave="iqDragLeave('stock_master')"
+            ondrop="iqDrop(event,'stock_master')">
+            <i class="bi bi-cloud-upload"></i>
+            <div class="inv-drop-zone-text">Drop CSV / Excel or click</div>
+            <div class="inv-drop-zone-sub">Supports .csv .xlsx .xls</div>
+          </div>
+          <input type="file" id="file-stock_master" accept=".csv,.xlsx,.xls" style="display:none"
+            onchange="iqUpload(this,'stock_master')" />
+        </div>
+      </div>
+      <!-- Orders -->
+      <div class="col-md-4">
+        <div class="inv-card h-100">
+          <div class="inv-card-header">
+            <div class="inv-card-title">Orders</div>
+            <span id="status-orders" class="inv-card-meta"></span>
+          </div>
+          <p class="dim" style="font-size:12px;margin-bottom:16px;">sku · branch · po_date · so_date · invoice_date · delivery_date · qty</p>
+          <div class="inv-drop-zone" id="drop-orders"
+            onclick="document.getElementById('file-orders').click()"
+            ondragover="iqDragOver(event,'orders')"
+            ondragleave="iqDragLeave('orders')"
+            ondrop="iqDrop(event,'orders')">
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <div class="inv-drop-zone-text">Drop CSV / Excel or click</div>
+            <div class="inv-drop-zone-sub">Supports .csv .xlsx .xls</div>
+          </div>
+          <input type="file" id="file-orders" accept=".csv,.xlsx,.xls" style="display:none"
+            onchange="iqUpload(this,'orders')" />
+        </div>
+      </div>
+      <!-- Open SO -->
+      <div class="col-md-4">
+        <div class="inv-card h-100">
+          <div class="inv-card-header">
+            <div class="inv-card-title">Open Sales Orders</div>
+            <span id="status-open_so" class="inv-card-meta"></span>
+          </div>
+          <p class="dim" style="font-size:12px;margin-bottom:16px;">sku · location · open_qty · customer · priority</p>
+          <div class="inv-drop-zone" id="drop-open_so"
+            onclick="document.getElementById('file-open_so').click()"
+            ondragover="iqDragOver(event,'open_so')"
+            ondragleave="iqDragLeave('open_so')"
+            ondrop="iqDrop(event,'open_so')">
+            <i class="bi bi-cart3"></i>
+            <div class="inv-drop-zone-text">Drop CSV / Excel or click</div>
+            <div class="inv-drop-zone-sub">Supports .csv .xlsx .xls</div>
+          </div>
+          <input type="file" id="file-open_so" accept=".csv,.xlsx,.xls" style="display:none"
+            onchange="iqUpload(this,'open_so')" />
+        </div>
+      </div>
+    </div>
+    <!-- Quick load row -->
+    <div style="display:flex;align-items:center;gap:12px;margin-top:16px;">
+      <button class="inv-btn inv-btn-ghost" onclick="iqLoadSample()">
+        <i class="bi bi-lightning-charge-fill"></i> Load Sample Data
+      </button>
+      <span class="dim" style="font-size:12px;">or sync live data from SAP above</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TAB: WOS ══════════════════════════════ -->
+  <div id="panel-wos" style="display:none;">
+    <!-- KPIs -->
+    <div class="inv-kpi-grid">
+      <div class="inv-kpi blue">
+        <div class="inv-kpi-eyebrow">Total SKUs <i class="bi bi-grid-3x3-gap"></i></div>
+        <div class="inv-kpi-value blue" id="wosTotalSkus">—</div>
+      </div>
+      <div class="inv-kpi red">
+        <div class="inv-kpi-eyebrow">Low Stock <i class="bi bi-exclamation-triangle"></i></div>
+        <div class="inv-kpi-value red" id="wosLow">—</div>
+        <div class="inv-kpi-sub">&lt; 2 weeks</div>
+      </div>
+      <div class="inv-kpi green">
+        <div class="inv-kpi-eyebrow">Healthy <i class="bi bi-check-circle"></i></div>
+        <div class="inv-kpi-value green" id="wosOk">—</div>
+        <div class="inv-kpi-sub">2–8 weeks</div>
+      </div>
+      <div class="inv-kpi amber">
+        <div class="inv-kpi-eyebrow">Excess <i class="bi bi-archive"></i></div>
+        <div class="inv-kpi-value amber" id="wosExcess">—</div>
+        <div class="inv-kpi-sub">&gt; 8 weeks</div>
+      </div>
+      <div class="inv-kpi purple">
+        <div class="inv-kpi-eyebrow">Avg WOS <i class="bi bi-calendar3"></i></div>
+        <div class="inv-kpi-value purple" id="wosAvg">—</div>
+        <div class="inv-kpi-sub">weeks on stock</div>
+      </div>
+    </div>
+
+    <!-- WOS Chart -->
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">WOS Distribution</div>
+        <div class="inv-card-meta">Weeks of stock by SKU</div>
+      </div>
+      <div class="inv-chart-wrap-lg"><canvas id="wosChart"></canvas></div>
+    </div>
+
+    <!-- WOS Table -->
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">WOS by SKU</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="inv-filter-bar" style="margin:0;">
+            <button class="inv-filter-pill active" onclick="iqFilterWOS('ALL',this)">All</button>
+            <button class="inv-filter-pill" onclick="iqFilterWOS('LOW',this)">Low</button>
+            <button class="inv-filter-pill" onclick="iqFilterWOS('OK',this)">Healthy</button>
+            <button class="inv-filter-pill" onclick="iqFilterWOS('EXCESS',this)">Excess</button>
+          </div>
+          <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="iqExportWOS()">
+            <i class="bi bi-download"></i> CSV
+          </button>
+        </div>
+      </div>
+      <div class="inv-table" id="wosTableContainer">
+        <div class="inv-empty"><i class="bi bi-bar-chart"></i><p>Upload stock master data or load sample data</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TAB: Fill Days ════════════════════════ -->
+  <div id="panel-filldays" style="display:none;">
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">Fill Days by Branch</div>
+        <div class="inv-card-meta">Average days across the order fulfillment pipeline</div>
+      </div>
+      <!-- Global pipeline summary -->
+      <div class="inv-pipeline" id="globalPipeline">
+        <div class="inv-pipeline-stage">
+          <div class="inv-pipeline-label">PO → SO</div>
+          <div class="inv-pipeline-value" id="globalPO2SO">—</div>
+          <div class="inv-pipeline-unit">days</div>
+        </div>
+        <div class="inv-pipeline-stage">
+          <div class="inv-pipeline-label">SO → Invoice</div>
+          <div class="inv-pipeline-value" id="globalSO2INV">—</div>
+          <div class="inv-pipeline-unit">days</div>
+        </div>
+        <div class="inv-pipeline-stage">
+          <div class="inv-pipeline-label">Invoice → Delivery</div>
+          <div class="inv-pipeline-value" id="globalINV2DEL">—</div>
+          <div class="inv-pipeline-unit">days</div>
+        </div>
+        <div class="inv-pipeline-stage" style="background:rgba(0,212,255,0.06);">
+          <div class="inv-pipeline-label">Total Avg</div>
+          <div class="inv-pipeline-value" id="globalTotal">—</div>
+          <div class="inv-pipeline-unit">days</div>
+        </div>
+      </div>
+      <!-- Fill days chart -->
+      <div class="inv-chart-wrap-lg" style="margin-top:20px;"><canvas id="fillDaysChart"></canvas></div>
+      <div id="fillDaysContainer">
+        <div class="inv-empty"><i class="bi bi-hourglass"></i><p>Upload orders data or load sample data</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TAB: Transfer ═════════════════════════ -->
+  <div id="panel-transfer" style="display:none;">
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">Transfer Recommendations</div>
+        <div class="inv-card-meta">Smart rebalancing: move excess to low-stock locations</div>
+      </div>
+      <div id="transferContainer">
+        <div class="inv-empty"><i class="bi bi-arrow-left-right"></i><p>Run WOS analysis first to generate recommendations</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ── State ──────────────────────────────────────────────────────── */
+let _wosData = [], _wosFilter = 'ALL', _wosChart = null, _fillChart = null;
+const _data = {};
+
+/* ── Chart-ready guard ─────────────────────────────────────────── */
+function whenChart(fn) {
+  if (typeof Chart !== 'undefined') { fn(); return; }
+  const t = setInterval(() => { if (typeof Chart !== 'undefined') { clearInterval(t); fn(); } }, 40);
+}
+
+/* ── Tabs ───────────────────────────────────────────────────────── */
+window.iqTab = function(id, btn) {
+  ['upload','wos','filldays','transfer'].forEach(t => {
+    document.getElementById('panel-'+t).style.display = t===id ? '' : 'none';
+    document.getElementById('tab-'+t).classList.toggle('active', t===id);
+  });
+};
+
+/* ── SAP Sync ───────────────────────────────────────────────────── */
+window.iqSapSync = function() {
+  const btn = document.getElementById('sapSyncBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing…';
+  fetch('/inventiq/api/sap-inventory')
+    .then(r => r.json())
+    .then(data => {
+      if (data.inventory) {
+        _data.stock_master = data.inventory;
+        _data.orders = data.orders || [];
+        iqRunWOS(_data.stock_master);
+        if (_data.orders.length) iqRunFillDays(_data.orders);
+        iqTab('wos', document.getElementById('tab-wos'));
+      }
+    })
+    .catch(e => alert('SAP sync error: ' + e.message))
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-download"></i> Sync from SAP';
+    });
+};
+
+/* ── Drag & Drop ────────────────────────────────────────────────── */
+window.iqDragOver  = (e,id) => { e.preventDefault(); document.getElementById('drop-'+id).classList.add('dragover'); };
+window.iqDragLeave = id => document.getElementById('drop-'+id).classList.remove('dragover');
+window.iqDrop = (e,id) => {
+  e.preventDefault();
+  iqDragLeave(id);
+  const file = e.dataTransfer.files[0];
+  if (file) iqUploadFile(file, id);
+};
+
+/* ── Upload ─────────────────────────────────────────────────────── */
+window.iqUpload = function(input, fileType) {
+  const file = input.files[0];
+  if (file) iqUploadFile(file, fileType);
+};
+
+function iqUploadFile(file, fileType) {
+  const statusEl = document.getElementById('status-'+fileType);
+  const dropEl   = document.getElementById('drop-'+fileType);
+  statusEl.textContent = 'Uploading…';
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('file_type', fileType);
+  fetch('/inventiq/api/upload', { method:'POST', body: fd })
+    .then(r => r.json())
+    .then(res => {
+      if (res.error) throw new Error(res.error);
+      _data[fileType] = res.rows || [];
+      statusEl.textContent = `✓ ${_data[fileType].length} rows`;
+      dropEl.classList.add('done');
+      dropEl.innerHTML = `<i class="bi bi-check-circle-fill"></i><div class="inv-drop-zone-text">${file.name}</div><div class="inv-drop-zone-sub">${_data[fileType].length} rows loaded</div>`;
+      if (fileType === 'stock_master') iqRunWOS(_data.stock_master);
+      if (fileType === 'orders')       iqRunFillDays(_data.orders);
+    })
+    .catch(e => { statusEl.textContent = '✕ '+e.message; });
+}
+
+/* ── WOS Analysis ───────────────────────────────────────────────── */
+function iqRunWOS(inventory) {
+  if (!inventory || !inventory.length) return;
+  fetch('/inventiq/api/wos-analysis', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({inventory})
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.error) throw new Error(res.error);
+    _wosData = res.data || [];
+    renderWOSKPIs(res.summary || {});
+    renderWOSChart(_wosData);
+    renderWOSTable(_wosData);
+    // trigger transfer
+    iqRunTransfer(_wosData);
+  })
+  .catch(e => console.error('WOS error:', e));
+}
+
+window.iqFilterWOS = function(f, btn) {
+  _wosFilter = f;
+  document.querySelectorAll('#panel-wos .inv-filter-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWOSTable(_wosData);
+};
+
+function renderWOSKPIs(s) {
+  document.getElementById('wosTotalSkus').textContent = s.total  ?? '—';
+  document.getElementById('wosLow').textContent       = s.LOW    ?? '—';
+  document.getElementById('wosOk').textContent        = s.OK     ?? '—';
+  document.getElementById('wosExcess').textContent    = s.EXCESS ?? '—';
+  document.getElementById('wosAvg').textContent       = s.avg_wos != null ? s.avg_wos.toFixed(1) : '—';
+}
+
+function renderWOSChart(items) {
+  const sorted = [...items].sort((a,b) => a.wos - b.wos).slice(0, 20);
+  const labels = sorted.map(i => i.sku);
+  const values = sorted.map(i => i.wos);
+  const colors = sorted.map(i =>
+    i.status==='LOW' ? 'rgba(239,68,68,0.8)' : i.status==='EXCESS' ? 'rgba(139,92,246,0.8)' : 'rgba(16,185,129,0.8)'
+  );
+  whenChart(() => {
+    const dark = document.body.classList.contains('dark-mode');
+    const tickColor = dark ? '#bbc9cf' : '#64748b';
+    const gridColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    const ctx = document.getElementById('wosChart').getContext('2d');
+    if (_wosChart) _wosChart.destroy();
+    _wosChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ data:values, backgroundColor:colors, borderRadius:4, borderWidth:0 }] },
+      options: {
+        plugins: { legend:{display:false}, tooltip:{ callbacks:{ label: c => ` ${c.raw.toFixed(1)} wks` } } },
+        scales: {
+          x: { ticks:{ color:tickColor, font:{size:10} }, grid:{color:gridColor} },
+          y: { ticks:{ color:tickColor, font:{size:10}, callback:v=>v+'w' }, grid:{color:gridColor} }
+        }
+      }
+    });
+  });
+}
+
+function renderWOSTable(items) {
+  const filtered = _wosFilter==='ALL' ? items : items.filter(i => i.status===_wosFilter);
+  const el = document.getElementById('wosTableContainer');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No items match filter</p></div>';
+    return;
+  }
+  el.innerHTML = `<table><thead><tr>
+    <th>SKU</th><th>Location</th><th>Stock Qty</th><th>Transit Qty</th><th>Avg Daily Sales</th><th>WOS</th><th>Status</th>
+  </tr></thead><tbody>${filtered.map(i => `<tr>
+    <td class="mono">${i.sku}</td>
+    <td class="dim">${i.location||'—'}</td>
+    <td class="amt">${(i.stock_qty||0).toLocaleString()}</td>
+    <td class="amt" style="color:var(--inv-primary);">${(i.transit_qty||0).toLocaleString()}</td>
+    <td>${i.avg_daily_sales!=null?i.avg_daily_sales.toFixed(2):'—'}</td>
+    <td style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;">${i.wos!=null?i.wos.toFixed(1):'—'}</td>
+    <td><span class="inv-tag ${(i.status||'').toLowerCase()}">${i.status}</span></td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+window.iqExportWOS = function() {
+  if (!_wosData.length) return;
+  const rows = [['SKU','Location','Stock Qty','Transit Qty','Avg Daily Sales','WOS','Status'],
+    ..._wosData.map(i => [i.sku, i.location||'', i.stock_qty, i.transit_qty || 0, i.avg_daily_sales, i.wos, i.status])];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'wos_analysis.csv';
+  a.click();
+};
+
+/* ── Fill Days ──────────────────────────────────────────────────── */
+function iqRunFillDays(orders) {
+  fetch('/inventiq/api/fill-days', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({orders})
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.error) throw new Error(res.error);
+    renderFillDays(res);
+  })
+  .catch(e => console.error('Fill days error:', e));
+}
+
+function renderFillDays(res) {
+  // Update global pipeline
+  const allBranches = Object.values(res.by_branch || {});
+  const avg = k => allBranches.length ? (allBranches.reduce((s,b)=>s+b[k],0)/allBranches.length).toFixed(1) : '—';
+  document.getElementById('globalPO2SO').textContent  = avg('po2so');
+  document.getElementById('globalSO2INV').textContent = avg('so2inv');
+  document.getElementById('globalINV2DEL').textContent= avg('inv2del');
+  document.getElementById('globalTotal').textContent  = res.global_avg != null ? res.global_avg.toFixed(1) : '—';
+
+  const branches = Object.keys(res.by_branch||{});
+  if (!branches.length) return;
+
+  whenChart(() => {
+    const dark = document.body.classList.contains('dark-mode');
+    const tickColor = dark ? '#bbc9cf' : '#64748b';
+    const legendColor = dark ? '#bbc9cf' : '#64748b';
+    const gridColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    const ctx = document.getElementById('fillDaysChart').getContext('2d');
+    if (_fillChart) _fillChart.destroy();
+    _fillChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: branches,
+        datasets: [
+          { label:'PO→SO',         data:branches.map(b=>res.by_branch[b].po2so),  backgroundColor:'rgba(0,212,255,0.7)',   borderRadius:3, borderWidth:0 },
+          { label:'SO→Invoice',    data:branches.map(b=>res.by_branch[b].so2inv), backgroundColor:'rgba(16,185,129,0.7)',  borderRadius:3, borderWidth:0 },
+          { label:'Invoice→Deliv', data:branches.map(b=>res.by_branch[b].inv2del),backgroundColor:'rgba(245,158,11,0.7)', borderRadius:3, borderWidth:0 },
+        ]
+      },
+      options: {
+        plugins: { legend:{ labels:{color:legendColor, font:{size:11}} } },
+        scales: {
+          x: { ticks:{color:tickColor}, grid:{color:gridColor}, stacked:false },
+          y: { ticks:{color:tickColor, callback:v=>v+'d'}, grid:{color:gridColor} }
+        }
+      }
+    });
+  });
+  document.getElementById('fillDaysContainer').innerHTML = '';
+}
+
+/* ── Transfer ───────────────────────────────────────────────────── */
+function iqRunTransfer(wosData) {
+  fetch('/inventiq/api/transfer-recommendations', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({wos_data: wosData})
+  })
+  .then(r => r.json())
+  .then(res => renderTransfer(res.data || []))
+  .catch(() => {});
+}
+
+function renderTransfer(recs) {
+  const el = document.getElementById('transferContainer');
+  if (!recs.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-check-circle"></i><p>No transfers needed — stock is balanced</p></div>';
+    return;
+  }
+  el.innerHTML = recs.map(r => `
+    <div class="inv-transfer-card">
+      <i class="bi bi-geo-alt inv-transfer-arrow"></i>
+      <div class="inv-transfer-detail">
+        <div class="inv-transfer-sku">${r.sku}</div>
+        <div class="inv-transfer-locs">${r.from_location} → ${r.to_location}</div>
+      </div>
+      <div class="inv-transfer-qty">${r.transfer_qty}</div>
+      <i class="bi bi-arrow-right-circle inv-transfer-arrow"></i>
+    </div>`).join('');
+}
+
+/* ── Sample Data ────────────────────────────────────────────────── */
+window.iqLoadSample = function() {
+  const inventory = [
+    {sku:'SKU-001',location:'Delhi',    stock_qty:120, avg_daily_sales:8,  category:'A'},
+    {sku:'SKU-002',location:'Mumbai',   stock_qty:35,  avg_daily_sales:12, category:'B'},
+    {sku:'SKU-003',location:'Bangalore',stock_qty:280, avg_daily_sales:6,  category:'A'},
+    {sku:'SKU-004',location:'Chennai',  stock_qty:8,   avg_daily_sales:10, category:'C'},
+    {sku:'SKU-005',location:'Hyderabad',stock_qty:460, avg_daily_sales:4,  category:'A'},
+    {sku:'SKU-006',location:'Pune',     stock_qty:22,  avg_daily_sales:9,  category:'B'},
+    {sku:'SKU-007',location:'Kolkata',  stock_qty:190, avg_daily_sales:5,  category:'A'},
+    {sku:'SKU-008',location:'Delhi',    stock_qty:3,   avg_daily_sales:14, category:'C'},
+  ];
+  const orders = [
+    {branch:'Delhi',    po_to_so:2,so_to_inv:3,inv_to_del:4,total_days:9},
+    {branch:'Mumbai',   po_to_so:3,so_to_inv:5,inv_to_del:3,total_days:11},
+    {branch:'Bangalore',po_to_so:1,so_to_inv:2,inv_to_del:5,total_days:8},
+    {branch:'Chennai',  po_to_so:4,so_to_inv:6,inv_to_del:4,total_days:14},
+    {branch:'Hyderabad',po_to_so:2,so_to_inv:4,inv_to_del:3,total_days:9},
+  ];
+  _data.stock_master = inventory;
+  _data.orders = orders;
+  iqRunWOS(inventory);
+  iqRunFillDays(orders);
+  iqTab('wos', document.getElementById('tab-wos'));
+};
+
+/* ── Auto-initialize on load ───────────────────────────────────── */
+(function autoInit() {
+  fetch('/inventiq/api/sap-inventory')
+    .then(r => r.json())
+    .then(data => {
+      if (data.inventory && data.inventory.length) {
+        _data.stock_master = data.inventory;
+        _data.orders = data.orders || [];
+        iqRunWOS(_data.stock_master);
+        if (_data.orders.length) iqRunFillDays(_data.orders);
+        iqTab('wos', document.getElementById('tab-wos'));
+      } else {
+        iqLoadSample();
+      }
+    })
+    .catch(() => iqLoadSample());
+})();
+
+})();
+</script>
+{% endblock %}

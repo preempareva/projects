@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"from services.sap_api_service import SapApiService; s = SapApiService\\(\\); p = s.default_parameters\\('stock'\\); print\\(dict\\(p\\)\\)\")",
+      "mcp__hex-line__grep_search",
+      "mcp__hex-line__read_file",
+      "Bash(python -c ' *)",
+      "Bash(timeout 20 python -c ' *)"
+    ]
+  }
+}

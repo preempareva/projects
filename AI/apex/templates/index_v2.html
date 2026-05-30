@@ -1,0 +1,651 @@
+{% extends "base.html" %}
+{% block title %}Rashi Peripherals | Apex{% endblock %}
+
+{% block content %}
+<style>
+  @keyframes pulse {
+    0% { opacity: 0.4; }
+    50% { opacity: 1; }
+    100% { opacity: 0.4; }
+  }
+  .thinking-pulse {
+    animation: pulse 1.5s infinite;
+    font-style: italic;
+    color: var(--text-muted, #888);
+  }
+
+  /* ── Daily Digest Banner ───────────────────────────────── */
+  .apex-digest-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, #f5f0ff 0%, #ede7ff 100%);
+    border: 1px solid #d4c5f9;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    animation: fadeSlideIn .4s ease;
+  }
+  @keyframes fadeSlideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+  .apex-digest-icon { font-size: 22px; color: #590f96; flex-shrink: 0; }
+  .apex-digest-body { flex: 1; min-width: 0; }
+  .apex-digest-label { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #7c3aed; margin-bottom: 2px; }
+  .apex-digest-text { font-size: 13px; color: #3b2068; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .apex-digest-close { background: none; border: none; color: #9ca3af; font-size: 16px; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
+  .apex-digest-close:hover { color: #4b5563; }
+
+  /* ── Quick Actions ─────────────────────────────────────── */
+  .apex-quick-actions-row {
+    position: fixed;
+    bottom: 78px;         /* just above the chat form, below history */
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(860px, calc(100vw - 48px));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    z-index: 850;
+    padding: 0 4px;
+  }
+  .apex-quick-actions-row::-webkit-scrollbar { display: none; }
+  .apex-qa-label { font-size: 11px; font-weight: 600; color: #7c3aed; white-space: nowrap; flex-shrink: 0; }
+  .apex-qa-chips { display: flex; gap: 6px; flex-shrink: 0; }
+  .apex-qa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f3f0ff;
+    border: 1px solid #c4b5fd;
+    color: #5b21b6;
+    border-radius: 20px;
+    padding: 4px 10px 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .apex-qa-chip:hover { background: #ede9fe; }
+  .apex-qa-chip .qa-del { opacity: .5; font-size: 10px; margin-left: 2px; cursor: pointer; }
+  .apex-qa-chip .qa-del:hover { opacity: 1; color: #dc2626; }
+
+  /* ── Conversation History ──────────────────────────────── */
+  .apex-conv-history {
+    position: fixed;
+    bottom: 90px;          /* sits just above the fixed chat form */
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(860px, calc(100vw - 48px));
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.12);
+    z-index: 900;
+    overflow: hidden;
+    animation: fadeSlideIn .3s ease;
+  }
+  .apex-conv-history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: #f3f4f6;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+  }
+  .apex-conv-clear-btn {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+  .apex-conv-clear-btn:hover { color: #dc2626; }
+  .apex-conv-history-list { padding: 10px 14px; max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .apex-conv-turn { font-size: 12.5px; line-height: 1.5; }
+  .apex-conv-turn .cv-u { color: #374151; }
+  .apex-conv-turn .cv-u::before { content: "You: "; font-weight: 600; color: #6b7280; }
+  .apex-conv-turn .cv-a { color: #5b21b6; }
+  .apex-conv-turn .cv-a::before { content: "Apex: "; font-weight: 600; color: #7c3aed; }
+
+  /* ── Input extras ──────────────────────────────────────── */
+  .pin-btn, .history-btn { color: #9ca3af; }
+  .pin-btn:hover, .history-btn:hover { color: #590f96; }
+  .history-btn.active { color: #7c3aed; }
+
+  /* ── Hero Greeting ──────────────────────────────── */
+  .apex-hero-greeting { text-align:center; padding:2.2rem 1rem 1.4rem; }
+  .apex-hero-greeting .greeting-time { font-size:0.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:#94a3b8; margin-bottom:0.5rem; }
+  .apex-hero-greeting .greeting-name { font-size:2.6rem; font-weight:800; background:linear-gradient(135deg,#0d9488 0%,#0ea5e9 55%,#7c3aed 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1.15; display:block; }
+  .apex-hero-greeting .greeting-sub { font-size:0.88rem; color:#64748b; margin-top:0.45rem; }
+  body.dark-mode .apex-hero-greeting .greeting-sub { color:#94a3b8; }
+  body.dark-mode .apex-hero-greeting .greeting-time { color:#64748b; }
+
+  /* ── KPI Card Grid ──────────────────────────────── */
+  .apex-kpi-section { margin:0 0 0.8rem; }
+  .apex-kpi-label { font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-bottom:0.4rem; padding:0 0.1rem; }
+  .apex-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0.65rem; margin-bottom:0.65rem; width:100%; }
+  .apex-stat-card { display:flex; flex-direction:column; align-items:flex-start; gap:0.18rem; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:1rem 1.1rem 0.9rem; position:relative; overflow:hidden; transition:box-shadow .2s,transform .2s; cursor:default; }
+  .apex-stat-card::after { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#0d9488,#0ea5e9); opacity:0; transition:opacity .2s; }
+  .apex-stat-card:hover { box-shadow:0 6px 22px rgba(0,0,0,.09); transform:translateY(-1px); }
+  .apex-stat-card:hover::after { opacity:1; }
+  .apex-stat-ico { font-size:1.15rem; color:#0d9488; margin-bottom:0.25rem; }
+  .apex-stat-val { font-size:1.45rem; font-weight:800; color:#0f172a; line-height:1.1; }
+  .apex-stat-lbl { font-size:0.68rem; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; margin-top:0.1rem; }
+  .apex-stat-card--warn .apex-stat-ico { color:#ef4444; }
+  .apex-stat-card--warn .apex-stat-val { color:#dc2626; }
+  .apex-stat-card--warn::after { background:linear-gradient(90deg,#ef4444,#f97316); opacity:1; }
+  .apex-stat-card--sales { background:linear-gradient(135deg,#f0fdfa 0%,#fff 100%); }
+  .apex-stat-card--sales .apex-stat-ico { color:#0d9488; }
+  .apex-stat-card--sales::after { background:linear-gradient(90deg,#0d9488,#14b8a6); opacity:.6; }
+  body.dark-mode .apex-stat-card { background:#1e293b; border-color:#334155; }
+  body.dark-mode .apex-stat-card--sales { background:linear-gradient(135deg,#134e4a 0%,#1e293b 100%); }
+  body.dark-mode .apex-stat-val { color:#f1f5f9; }
+  body.dark-mode .apex-stat-lbl { color:#64748b; }
+  /* ── Insights Pill Cards ────────────────────────────── */
+  .apex-insights-panel { display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.5rem; }
+  .apex-insight-card { display:inline-flex; align-items:center; gap:0.35rem; padding:0.28rem 0.65rem; border-radius:20px; font-size:0.72rem; font-weight:500; white-space:nowrap; border:1px solid transparent; }
+  .apex-insight-card i { font-size:0.75rem; }
+  .apex-insight-card--ok { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
+  .apex-insight-card--warn { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+  .apex-insight-card--danger { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+  .apex-insight-card--info { background:#f0f9ff; border-color:#bae6fd; color:#075985; }
+  body.dark-mode .apex-insight-card--ok { background:rgba(20,83,45,.3); border-color:rgba(74,222,128,.2); color:#86efac; }
+  body.dark-mode .apex-insight-card--warn { background:rgba(120,53,15,.3); border-color:rgba(251,191,36,.2); color:#fcd34d; }
+  body.dark-mode .apex-insight-card--danger { background:rgba(127,29,29,.3); border-color:rgba(252,165,165,.2); color:#fca5a5; }
+  body.dark-mode .apex-insight-card--info { background:rgba(12,74,110,.3); border-color:rgba(125,211,252,.2); color:#7dd3fc; }
+</style>
+
+<div id="appLayout" class="home-shell-layout">
+  {% if session.get('user_type', 'guest') != 'guest' %}
+  <aside id="sidePane" class="home-sidepane" style="display:flex;">
+    <div class="side-header">
+    </div>
+
+    <div class="side-content home-side-content">
+      {% if session.get('sales_role') == 'admin' %}
+      <a class="home-side-link" href="{{ url_for('admin.index') }}" style="border-left:3px solid #ef4444;margin:8px 0 4px;position:relative;">
+        <span class="home-side-link-icon"><i class="bi bi-shield-lock-fill" style="color:#ef4444;"></i></span>
+        <span class="home-side-link-copy">
+          <strong>Admin Panel</strong>
+          <small>Users &middot; Permissions &middot; Brands</small>
+        </span>
+        <span id="adminNavBadge" style="position:absolute;top:8px;right:10px;min-width:18px;height:18px;background:#ef4444;color:#fff;border-radius:9px;font-size:10px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 4px;"></span>
+      </a>
+      {% endif %}
+
+      <div class="home-side-links">
+        {% for module in module_manifests %}
+        <a class="home-side-link" href="{{ module.workspace_path }}">
+          <span class="home-side-link-icon">
+            <i class="bi {{ module.icon }}"></i>
+          </span>
+          <span class="home-side-link-copy">
+            <strong>{{ module.label }}</strong>
+            <small>{{ module.home_summary or module.description }}</small>
+          </span>
+        </a>
+        {% endfor %}
+        <a class="home-side-link" href="{{ url_for('pdf_extractor.index') }}">
+          <span class="home-side-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+          <span class="home-side-link-copy">
+            <strong>Invoice Extractor</strong>
+            <small>AI extraction from any invoice PDF to Excel</small>
+          </span>
+        </a>
+        <a class="home-side-link" href="{{ url_for('inventory.index') }}">
+          <span class="home-side-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+          <span class="home-side-link-copy">
+            <strong>Inventory Hub</strong>
+            <small>AutoStock &middot; InventIQ &middot; LiveStock &mdash; unified</small>
+          </span>
+        </a>
+        <a class="home-side-link" href="{{ url_for('tickets.index') }}">
+          <span class="home-side-link-icon"><i class="bi bi-ticket-perforated-fill"></i></span>
+          <span class="home-side-link-copy">
+            <strong>Service Tickets</strong>
+            <small>Raise, track &amp; resolve support cases</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  </aside>
+  {% else %}
+  <aside id="sidePane" class="guest-sidebar home-sidepane">
+    <div class="side-header">
+    </div>
+  </aside>
+  {% endif %}
+
+  <main id="mainContent" class="home-main-content">
+    <div class="center-box home-center-shell">
+      {% if session.get('user_type', 'guest') != 'guest' %}
+      <!-- Hidden spans kept for JS compatibility -->
+      <span id="salesInlineUploadStatus" style="display:none;"></span>
+      <strong id="salesDatasetName" style="display:none;"></strong>
+
+      <!-- Hero Greeting -->
+      <div class="apex-hero-greeting" id="apexHeroGreeting">
+        <span class="greeting-name" id="greetingFull" data-name="{{ (display_name or 'there').split(' ')[0] }}">Good morning, {{ (display_name or 'there').split(' ')[0] }}</span>
+        <div class="greeting-sub">Here’s your sales &amp; inventory snapshot</div>
+      </div>
+
+      <!-- Prompt chips -->
+      <div id="apexPromptBoard" class="apex-prompt-board">
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Show top 10 products by invoice revenue from the JBL tracker">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Top Products
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Which materials have critically low weeks-of-stock (below 2 weeks) from the JBL tracker? Show material, branch, pending qty, and WOS.">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Low Stock
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Show top 10 customers by invoice revenue from the JBL tracker">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Top Customers
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Show all pending and critical purchase orders from the JBL tracker. Include PO number, material, branch, pending qty, and value.">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Pending POs
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Give me a complete sales summary including total invoiced revenue and brand breakdown from the JBL tracker">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Sales Summary
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Show branch performance trends - which branches are invoicing the most and which branches are underperforming?">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Branch Trends
+        </button>
+        <button type="button" class="apex-prompt-card" data-prompt-mode="general" data-ui-mode="general" data-ui-prompt="Draft a professional follow-up email for a partner with delayed payment">
+          <span class="apex-prompt-dot apex-prompt-dot--ai"></span>Draft Email
+        </button>
+      </div>
+
+      <!-- Sales KPI Cards -->
+      <div class="apex-kpi-section">
+        <div class="apex-kpi-label">Sales Intelligence</div>
+        <div class="apex-stat-grid">
+          <div class="apex-stat-card apex-stat-card--sales">
+            <i class="bi bi-graph-up-arrow apex-stat-ico"></i>
+            <span id="kpiInvRevenue" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">Invoiced Revenue</span>
+          </div>
+          <div class="apex-stat-card apex-stat-card--sales">
+            <i class="bi bi-box-seam apex-stat-ico"></i>
+            <span id="kpiInvQty" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">Units Invoiced</span>
+          </div>
+          <div class="apex-stat-card apex-stat-card--sales">
+            <i class="bi bi-star apex-stat-ico"></i>
+            <span id="kpiTopBrand" class="apex-stat-val" style="font-size:1.1rem">--</span>
+            <span class="apex-stat-lbl">Top Brand</span>
+          </div>
+          <div class="apex-stat-card apex-stat-card--sales">
+            <i class="bi bi-people apex-stat-ico"></i>
+            <span id="kpiCustomers" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">Active Customers</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory KPI Cards -->
+      <div class="apex-kpi-section">
+        <div class="apex-kpi-label">Inventory Health</div>
+        <div class="apex-stat-grid" id="apexStatGrid">
+          <div class="apex-stat-card">
+            <i class="bi bi-bag-check apex-stat-ico"></i>
+            <span id="kpiPoCount" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">Open POs</span>
+          </div>
+          <div class="apex-stat-card">
+            <i class="bi bi-tags apex-stat-ico"></i>
+            <span id="kpiSkuCount" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">SKUs Tracked</span>
+          </div>
+          <div class="apex-stat-card">
+            <i class="bi bi-geo-alt apex-stat-ico"></i>
+            <span id="kpiBranches" class="apex-stat-val">47</span>
+            <span class="apex-stat-lbl">Branches Live</span>
+          </div>
+          <div class="apex-stat-card">
+            <i class="bi bi-currency-rupee apex-stat-ico"></i>
+            <span id="kpiPendingVal" class="apex-stat-val">--</span>
+            <span class="apex-stat-lbl">Pending Value</span>
+          </div>
+      </div>
+      {% endif %}
+
+      <!-- Quick Actions (fixed above chat form) -->
+      {% if session.get('user_type', 'guest') != 'guest' %}
+      <div id="quickActionsRow" class="apex-quick-actions-row" style="display:none;">
+        <span class="apex-qa-label"><i class="bi bi-pin-angle-fill"></i> Pinned</span>
+        <div id="quickActionsChips" class="apex-qa-chips"></div>
+      </div>
+      {% endif %}
+
+      <!-- Conversation History (fixed floating panel) -->
+      <div id="convHistoryStrip" class="apex-conv-history" style="display:none;">
+        <div class="apex-conv-history-header">
+          <span><i class="bi bi-chat-dots"></i> Recent conversation</span>
+          <button class="apex-conv-clear-btn" id="clearHistoryBtn" title="Clear history"><i class="bi bi-trash3"></i></button>
+        </div>
+        <div id="convHistoryList" class="apex-conv-history-list"></div>
+      </div>
+
+      <form id="queryForm" class="chat-form home-chat-form w-100 position-relative">
+        {% if session.get('user_type', 'guest') != 'guest' %}
+        <button type="button" class="input-icon upload-left-btn" id="homeQuickUploadBtn" title="Upload file">
+          <i class="bi bi-paperclip"></i>
+        </button>
+
+        {% endif %}
+
+        <input
+          type="text"
+          id="userInput"
+          class="chat-input {% if session.get('user_type', 'guest') != 'guest' %}with-home-tools{% endif %}"
+          placeholder="Ask Apex to write, explain, summarize, or analyze"
+          required
+        />
+
+        <button type="button" class="input-icon mic-btn" id="micBtn" style="display: flex;">
+          <i class="bi bi-mic-fill"></i>
+        </button>
+
+        <button type="submit" class="input-icon enter-btn" id="enterBtn" style="display: none;">
+          <i class="bi bi-send-fill"></i>
+        </button>
+
+        <button type="button" class="input-icon stop-btn" id="stopBtn" style="display:none;">
+          <i class="bi bi-square-fill"></i>
+        </button>
+        {% if session.get('user_type', 'guest') != 'guest' %}
+        <button type="button" class="input-icon pin-btn" id="pinQueryBtn" title="Save as quick action" style="display:none;">
+          <i class="bi bi-pin-angle"></i>
+        </button>
+        <button type="button" class="input-icon history-btn" id="toggleHistoryBtn" title="Show chat history">
+          <i class="bi bi-clock-history"></i>
+        </button>
+        {% endif %}
+      </form>
+
+      <div id="errorMsg"></div>
+      <input type="file" id="salesFileInput" style="display: none;" accept=".csv,.xlsx,.xls,.pdf,.docx,.txt,.ppt,.pptx" />
+
+      <div id="resultsWrapper" class="results-container" style="display:none;">
+        <div class="results-shell">
+          <div class="results-shell-header">
+            <div>
+              <p id="generalResultsEyebrow" class="results-eyebrow">Query output</p>
+              <h4 id="generalResultsTitle" class="results-title">Latest result</h4>
+            </div>
+            <div class="results-inline-actions">
+              <input
+                type="search"
+                id="generalTableSearch"
+                class="results-search-input"
+                placeholder="Search table"
+                autocomplete="off"
+                disabled
+              />
+              <span id="generalResultsCount" class="results-count-badge"></span>
+            </div>
+          </div>
+          <div class="table-responsive table-wrapper result-table-card">
+            <table class="table table-bordered table-striped w-100 pretty-results-table" id="resultsTable">
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="d1TablesWrapper"></div>
+      <div id="d2TablesWrapper"></div>
+      <div id="d3PlanWrapper"></div>
+      <div id="d4Wrapper"></div>
+      <div id="d5TablesWrapper"></div>
+
+      <div id="salesReportWrapper"></div>
+      <div id="stockReportWrapper"></div>
+      <div id="transitReportWrapper"></div>
+      <div id="ageingVendorLPDWrapper"></div>
+      <div id="ageingBranchWrapper"></div>
+      <div id="vendorBacklogWrapper"></div>
+      <div id="vendorTransitWrapper"></div>
+      <div id="zsalesOrderReportWrapper"></div>
+      <div id="opportunityAnalysisWrapper"></div>
+      <div id="opportunityVsQuotationWrapper"></div>
+    </div>
+
+    <canvas id="chartCanvas"></canvas>
+  </main>
+</div>
+
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const userType = "{{ session.get('user_type', 'guest') }}";
+  sessionStorage.setItem("user_type", userType);
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("userInput");
+    const micBtn = document.getElementById("micBtn");
+    const enterBtn = document.getElementById("enterBtn");
+    const pinBtn = document.getElementById("pinQueryBtn");
+    const historyBtn = document.getElementById("toggleHistoryBtn");
+    const historyStrip = document.getElementById("convHistoryStrip");
+    const historyList = document.getElementById("convHistoryList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const isGuest = "{{ session.get('user_type', 'guest') }}" === "guest";
+
+    // ── Icon switcher ─────────────────────────────────────
+    function updateIcons() {
+      const hasText = input?.value.trim().length > 0;
+      if (hasText) {
+        micBtn?.style.setProperty("display", "none", "important");
+        enterBtn?.style.setProperty("display", "flex", "important");
+        if (pinBtn) pinBtn.style.display = "flex";
+      } else {
+        micBtn?.style.setProperty("display", "flex", "important");
+        enterBtn?.style.setProperty("display", "none", "important");
+        if (pinBtn) pinBtn.style.display = "none";
+      }
+    }
+    input?.addEventListener("input", updateIcons);
+    updateIcons();
+
+    if (isGuest) return;
+
+    // ── Daily Digest ──────────────────────────────────────
+    const digestBanner = document.getElementById("dailyDigestBanner");
+    const digestText = document.getElementById("digestSummaryText");
+    const digestKey = "apex_digest_shown_" + new Date().toDateString();
+    if (!sessionStorage.getItem(digestKey)) {
+      fetch("/sales/daily_digest")
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data && data.summary && !data.digest?.error) {
+            digestText.textContent = data.summary;
+            digestBanner.style.display = "flex";
+            sessionStorage.setItem(digestKey, "1");
+          }
+        })
+        .catch(() => {});
+    }
+
+    // ── Quick Actions ─────────────────────────────────────
+    const qaRow = document.getElementById("quickActionsRow");
+    const qaChips = document.getElementById("quickActionsChips");
+
+    function renderQA(actions) {
+      qaChips.innerHTML = "";
+      if (!actions || !actions.length) { qaRow.style.display = "none"; return; }
+      qaRow.style.display = "flex";
+      actions.forEach(a => {
+        const chip = document.createElement("span");
+        chip.className = "apex-qa-chip";
+        chip.title = a.query;
+        chip.innerHTML = `${a.label} <span class="qa-del" data-id="${a.id}" title="Remove">✕</span>`;
+        chip.addEventListener("click", (e) => {
+          if (e.target.classList.contains("qa-del")) {
+            const id = e.target.dataset.id;
+            fetch(`/quick_actions/${id}`, { method: "DELETE" })
+              .then(() => loadQA());
+          } else {
+            if (input) { input.value = a.query; input.dispatchEvent(new Event("input")); input.focus(); }
+          }
+        });
+        qaChips.appendChild(chip);
+      });
+    }
+
+    function loadQA() {
+      fetch("/quick_actions")
+        .then(r => r.ok ? r.json() : { actions: [] })
+        .then(d => renderQA(d.actions))
+        .catch(() => {});
+    }
+    loadQA();
+
+    if (pinBtn) {
+      pinBtn.addEventListener("click", () => {
+        const q = input?.value.trim();
+        if (!q) return;
+        const label = prompt("Name this quick action:", q.slice(0, 40));
+        if (!label) return;
+        fetch("/quick_actions/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ label, query: q, module: "sales" }),
+        }).then(() => loadQA());
+      });
+    }
+
+    // ── Conversation History ──────────────────────────────
+    function renderHistory(turns) {
+      historyList.innerHTML = "";
+      if (!turns || !turns.length) {
+        historyList.innerHTML = '<span style="color:#9ca3af;font-size:12px;">No history yet.</span>';
+        return;
+      }
+      turns.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "apex-conv-turn";
+        div.innerHTML = `<div class="cv-u">${t.user.slice(0, 120)}</div><div class="cv-a">${t.assistant.slice(0, 200)}</div>`;
+        historyList.appendChild(div);
+      });
+      historyList.scrollTop = historyList.scrollHeight;
+    }
+
+    if (historyBtn) {
+      historyBtn.addEventListener("click", () => {
+        const showing = historyStrip.style.display !== "none";
+        if (showing) {
+          historyStrip.style.display = "none";
+          historyBtn.classList.remove("active");
+        } else {
+          historyStrip.style.display = "block";
+          historyBtn.classList.add("active");
+          fetch("/sales/history")
+            .then(r => r.ok ? r.json() : { history: [] })
+            .then(d => renderHistory(d.history))
+            .catch(() => {});
+        }
+      });
+    }
+
+    if (clearHistoryBtn) {
+      clearHistoryBtn.addEventListener("click", () => {
+        if (!confirm("Clear conversation history?")) return;
+        fetch("/sales/history", { method: "DELETE" })
+          .then(() => { renderHistory([]); })
+          .catch(() => {});
+      });
+    }
+  });
+</script>
+
+{% if session.get('sales_role') == 'admin' %}
+<script>
+(function() {
+  function updateAdminBadge() {
+    fetch('/admin/notifications/count')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (!d) return;
+        const badge = document.getElementById('adminNavBadge');
+        if (!badge) return;
+        const n = d.unread_count || 0;
+        if (n > 0) { badge.textContent = n; badge.style.display = 'inline-flex'; }
+        else { badge.style.display = 'none'; }
+      }).catch(() => {});
+  }
+  updateAdminBadge();
+  setInterval(updateAdminBadge, 60000);
+})();
+</script>
+{% endif %}
+
+{% if session.get('user_type', 'guest') != 'guest' %}
+<script>
+(function(){
+  // ── Time-based greeting ──────────────────────────────
+  (function(){
+    var h=new Date().getHours();
+    var t=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+    var el=document.getElementById('greetingFull');
+    if(el)el.textContent=t+', '+el.dataset.name;
+  })();
+
+  // ── Populate KPI cards from single API endpoint ──────────────
+  function loadKpis(){
+    fetch('/inventory/api/kpi-summary')
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(!d)return;
+        var set=function(id,val){var e=document.getElementById(id);if(e&&val!=null)e.textContent=val;};
+        set('kpiInvRevenue', d.invoiced_revenue);
+        set('kpiInvQty',     d.invoice_qty ? d.invoice_qty.toLocaleString('en-IN') : '--');
+        set('kpiTopBrand',   d.top_brand);
+        set('kpiCustomers',  d.customer_count ? d.customer_count.toLocaleString('en-IN') : '--');
+        set('kpiPoCount',    d.open_pos ? d.open_pos.toLocaleString('en-IN') : '--');
+        set('kpiSkuCount',   d.sku_count ? d.sku_count.toLocaleString('en-IN') : '--');
+        set('kpiPendingVal', d.pending_value);
+      }).catch(function(){});
+  }
+
+  // ── Pre-warm chip answers in background at login ───────────
+  function prewarmChips(){
+    window._apexChipCache={};
+    document.querySelectorAll('.apex-prompt-card').forEach(function(card){
+      var prompt=card.dataset.uiPrompt||'';
+      var mode=card.dataset.uiMode||'general';
+      if(!prompt)return;
+      var qm=(mode==='sap_hana'||mode==='general')?mode:'system_auto';
+      var body={input:prompt,active_module:qm==='system_auto'?'system_auto':'sales'};
+      if(qm!=='system_auto')body.query_mode=qm;
+      fetch('/sales/chat',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)
+      }).then(function(r){return r.ok?r.json():null;})
+        .then(function(d){if(d&&d.answer)window._apexChipCache[prompt]=d;})
+        .catch(function(){});
+    });
+  }
+
+  function init(){
+    loadKpis();
+    // Delay pre-warming slightly so login render finishes first
+    setTimeout(prewarmChips, 1200);
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init);
+  }else{
+    init();
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

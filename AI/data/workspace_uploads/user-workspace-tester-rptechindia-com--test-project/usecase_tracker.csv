@@ -1,0 +1,3 @@
+use_case_name,department,progress,monthly_hours_saved,technology_used,suggested_automation,it_owner,business_owner
+Invoice OCR,BOS,In Progress,40,OCR,Document automation,Amit,Riya
+Email Renamer,Sales,Completed,22,Python,Email automation,Neha,Rohan

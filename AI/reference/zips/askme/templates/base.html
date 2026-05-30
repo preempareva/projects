@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+
+  <title>{% block title %}Ask Me{% endblock %}</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ✅ Bootstrap & Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+
+  <!-- ✅ Custom CSS -->
+  <link
+    rel="preload"
+    href="{{ url_for('static', filename='css/main.css') }}"
+    as="style"
+    onload="this.onload=null;this.rel='stylesheet'"
+  />
+  <noscript>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/main.css') }}"
+    />
+  </noscript>
+
+  <!-- ✅ Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  {% block head %}{% endblock %}
+</head>
+
+<body {% if session.get('user_type', 'guest') == 'guest' %}class="guest-mode"{% endif %}>
+
+  <!-- ✅ Early dark mode setup -->
+  <script>
+    if (localStorage.getItem("theme") === "dark") {
+      document.body.classList.add("dark-mode");
+    }
+    document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+  </script>
+
+  <!-- ✅ Header / Top bar -->
+  <header class="fixed-top d-flex justify-content-between align-items-center px-3 py-2">
+    <div></div>
+    {% if session.get('user_type') == 'authenticated' %}
+      <div class="d-flex align-items-center gap-3">
+        <div class="text-end" style="line-height: 1.2;">
+          <div style="font-weight: 600; font-size: 1rem;">
+            {{ email }}
+          </div>
+          <div
+            id="designationLabel"
+            style="font-weight: 600; color: #4dabf7; font-size: 0.9rem; cursor: pointer;"
+            data-email="{{ email }}"
+          >
+            {{ designation }}
+          </div>
+        </div>
+
+        <a
+          href="{{ url_for('logout') }}"
+          class="btn btn-primary btn-sm"
+        >
+          Logout
+        </a>
+      </div>
+
+    {% elif session.get('user_type') == 'guest' %}
+      <div
+        class="text-end"
+        style="font-weight: 600; color: #4dabf7; font-size: 1rem;"
+      >
+        {{ designation }}
+      </div>
+    {% endif %}
+  </header>
+
+  <!-- ✅ Redis User Details Modal -->
+  <div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">User Details</h5>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <table
+            class="table table-striped table-bordered"
+            id="userDetailsTable"
+          >
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Values</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="2" class="text-center text-muted">
+                  Loading...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Main content -->
+  <main id="pageContent" style="min-height:100vh;">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ✅ JS Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    window.bootstrap = bootstrap;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- ✅ AI Loader Package -->
+  <script src="{{ url_for('static', filename='js/aiLoader.js') }}"></script>
+
+  <!-- ✅ Your main JS -->
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+  {% block scripts %}{% endblock %}
+
+</body>
+</html>
+

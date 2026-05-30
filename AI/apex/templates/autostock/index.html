@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+{% block title %}AutoStock — APEX{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inventory.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell">
+
+  {# ── Left sidebar ─────────────────────────────────────────────────── #}
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+    <div class="workspace-module-info">
+      <p class="workspace-nav-eyebrow">Inventory Intelligence</p>
+      <p class="workspace-module-info-desc">AutoStock &middot; InventIQ &middot; LiveStock &mdash; unified stock management.</p>
+    </div>
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link" href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.description or '' }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link is-active tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  {# ── Main content ──────────────────────────────────────────────────── #}
+  <section class="workspace-main">
+  <div class="inv-page" style="padding-top:0;min-height:unset;background:transparent;">
+
+  <!-- App Header -->
+  <div class="inv-app-header">
+    <div>
+      <div class="inv-app-eyebrow">Inventory Intelligence</div>
+      <h1 class="inv-app-title">AutoStock</h1>
+      <p class="inv-app-subtitle">PO ↔ Stock Mapping · Material Summary · Branch View</p>
+    </div>
+    <div class="inv-app-actions">
+      <span id="syncBadge" class="inv-sap-badge sim"><span class="dot"></span><span id="syncBadgeText">SAP SIM</span></span>
+      <span class="inv-sync-ts" id="syncTs"><i class="bi bi-clock"></i> —</span>
+    </div>
+  </div>
+
+  <!-- KPI Grid -->
+  <div class="inv-kpi-grid">
+    <div class="inv-kpi blue">
+      <div class="inv-kpi-eyebrow">Open POs <i class="bi bi-file-earmark-text"></i></div>
+      <div class="inv-kpi-value blue" id="kpiTotal">—</div>
+      <div class="inv-kpi-sub">Loaded from SAP</div>
+      <div class="inv-sparkline" id="sparkTotal"></div>
+    </div>
+    <div class="inv-kpi green">
+      <div class="inv-kpi-eyebrow">Covered <i class="bi bi-check-circle"></i></div>
+      <div class="inv-kpi-value green" id="kpiCovered">—</div>
+      <div class="inv-kpi-sub">≥ 90% stock coverage</div>
+      <div class="inv-sparkline" id="sparkCovered"></div>
+    </div>
+    <div class="inv-kpi amber">
+      <div class="inv-kpi-eyebrow">Partial Gaps <i class="bi bi-exclamation-triangle"></i></div>
+      <div class="inv-kpi-value amber" id="kpiPartial">—</div>
+      <div class="inv-kpi-sub">20–89% coverage</div>
+      <div class="inv-sparkline" id="sparkPartial"></div>
+    </div>
+    <div class="inv-kpi red">
+      <div class="inv-kpi-eyebrow">Critical Gaps <i class="bi bi-x-circle"></i></div>
+      <div class="inv-kpi-value red" id="kpiCritical">—</div>
+      <div class="inv-kpi-sub">&lt; 20% coverage</div>
+      <div class="inv-sparkline" id="sparkCritical"></div>
+    </div>
+  </div>
+
+  <!-- Coverage Chart + Alerts row -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-3">
+      <div class="inv-card h-100" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div class="inv-card-title" style="text-align:center;margin-bottom:16px;">Coverage Breakdown</div>
+        <div class="inv-donut-wrap"><canvas id="coverageDonut"></canvas></div>
+        <div id="donutLegend" style="width:100%;margin-top:8px;"></div>
+      </div>
+    </div>
+    <div class="col-md-9">
+      <div class="inv-card h-100">
+        <div class="inv-card-header">
+          <div class="inv-card-title">Gap Alerts</div>
+          <span class="inv-card-meta" id="alertCount">—</span>
+        </div>
+        <div id="alertContainer">
+          <div class="inv-empty"><i class="bi bi-shield-check"></i><p>No critical alerts</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div style="display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--inv-border);padding-bottom:0;">
+    <button id="tab-po"       class="inv-tab-btn active" onclick="asTab('po',this)">
+      <i class="bi bi-file-earmark-check"></i> PO Mapping
+    </button>
+    <button id="tab-material" class="inv-tab-btn"        onclick="asTab('material',this)">
+      <i class="bi bi-boxes"></i> By Material
+    </button>
+    <button id="tab-branch"   class="inv-tab-btn"        onclick="asTab('branch',this)">
+      <i class="bi bi-geo-alt"></i> By Branch
+    </button>
+  </div>
+
+  <!-- Panel: PO Mapping -->
+  <div id="panel-po">
+    <div class="inv-filter-bar">
+      <button class="inv-filter-pill active" onclick="asFilterStatus('ALL',this)">All</button>
+      <button class="inv-filter-pill" onclick="asFilterStatus('COVERED',this)">Covered</button>
+      <button class="inv-filter-pill" onclick="asFilterStatus('PARTIAL',this)">Partial</button>
+      <button class="inv-filter-pill" onclick="asFilterStatus('CRITICAL',this)">Critical</button>
+      <input type="text" id="searchInput" class="inv-search-input" placeholder="Search PO, material, description…" oninput="asSearch(this.value)" />
+    </div>
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">PO Mapping Results</div>
+        <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="load()">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+      </div>
+      <div class="inv-table" id="tableContainer">
+        <div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading PO data from SAP…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel: By Material -->
+  <div id="panel-material" style="display:none;">
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">Material-wise Stock &amp; Demand</div>
+        <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="loadMaterial()">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+      </div>
+      <div class="inv-table" id="materialContainer">
+        <div class="inv-empty"><i class="bi bi-hourglass-split"></i><p>Loading material data…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel: By Branch -->
+  <div id="panel-branch" style="display:none;">
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">Branch-wise Stock (Plant)</div>
+        <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="loadBranch()">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+      </div>
+      <div class="inv-table" id="branchContainer">
+        <div class="inv-empty"><i class="bi bi-hourglass-split"></i><p>Loading branch data…</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+  </section>
+</div>
+
+<style>
+.inv-tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--inv-muted, #64748b);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.inv-tab-btn.active {
+  color: var(--inv-primary, #00d4ff);
+  border-bottom-color: var(--inv-primary, #00d4ff);
+}
+.inv-tab-btn:hover:not(.active) { color: var(--inv-ink, #e2e8f0); }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  let _allRows = [], _currentFilter = 'ALL', _searchVal = '';
+  let _materialLoaded = false, _branchLoaded = false;
+
+  /* ── Chart.js safety wrapper ───────────────────────────────────── */
+  function whenChart(fn) {
+    if (typeof Chart !== 'undefined') { fn(); return; }
+    const t = setInterval(() => { if (typeof Chart !== 'undefined') { clearInterval(t); fn(); } }, 40);
+  }
+
+  /* ── Tab switching ─────────────────────────────────────────────── */
+  window.asTab = function(id, btn) {
+    ['po','material','branch'].forEach(t => {
+      document.getElementById('panel-'+t).style.display = t === id ? '' : 'none';
+      document.getElementById('tab-'+t).classList.toggle('active', t === id);
+    });
+    if (id === 'material' && !_materialLoaded) loadMaterial();
+    if (id === 'branch'   && !_branchLoaded)   loadBranch();
+  };
+
+  /* ── Sparklines ────────────────────────────────────────────────── */
+  function drawSparkline(id, color, values) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const max = Math.max(...values, 1);
+    el.innerHTML = values.map(v =>
+      `<div class="inv-sparkline-bar" style="height:${Math.max(3,Math.round((v/max)*22))}px;background:${color};"></div>`
+    ).join('');
+  }
+
+  /* ── Coverage donut ────────────────────────────────────────────── */
+  let _donut = null;
+  function drawDonut(covered, partial, critical) {
+    whenChart(() => {
+      const ctx = document.getElementById('coverageDonut').getContext('2d');
+      const data = [covered, partial, critical];
+      const colors = ['#10b981','#f59e0b','#ef4444'];
+      const labels = ['Covered','Partial','Critical'];
+      if (_donut) _donut.destroy();
+      _donut = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }] },
+        options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${c.raw}` } } } }
+      });
+      const dark = document.body.classList.contains('dark-mode');
+      const muted = dark ? '#bbc9cf' : '#64748b';
+      const strong = dark ? '#e1e2ec' : '#1e293b';
+      document.getElementById('donutLegend').innerHTML = labels.map((l,i) =>
+        `<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:5px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:${colors[i]};flex-shrink:0;"></span>
+          <span style="color:${muted};">${l}</span>
+          <span style="margin-left:auto;font-family:'Space Grotesk',sans-serif;font-weight:700;color:${strong};">${data[i]}</span>
+        </div>`
+      ).join('');
+    });
+  }
+
+  /* ── KPIs ──────────────────────────────────────────────────────── */
+  function renderKPIs(s) {
+    document.getElementById('kpiTotal').textContent    = s.total    ?? '—';
+    document.getElementById('kpiCovered').textContent  = s.covered  ?? '—';
+    document.getElementById('kpiPartial').textContent  = s.partial  ?? '—';
+    document.getElementById('kpiCritical').textContent = s.critical ?? '—';
+    const seed = n => Array.from({length:6}, () => Math.max(0, n + Math.round((Math.random()-0.5)*n*0.4)));
+    drawSparkline('sparkTotal',    '#00d4ff', seed(s.total||0));
+    drawSparkline('sparkCovered',  '#10b981', seed(s.covered||0));
+    drawSparkline('sparkPartial',  '#f59e0b', seed(s.partial||0));
+    drawSparkline('sparkCritical', '#ef4444', seed(s.critical||0));
+    drawDonut(s.covered||0, s.partial||0, s.critical||0);
+  }
+
+  /* ── PO Table ──────────────────────────────────────────────────── */
+  function coverageColor(c) { return c >= 0.9 ? 'green' : c >= 0.2 ? 'amber' : 'red'; }
+
+  function renderPOTable(rows) {
+    const el = document.getElementById('tableContainer');
+    if (!rows || !rows.length) {
+      el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No PO data found.</p></div>';
+      return;
+    }
+    const thead = `<thead><tr>
+      <th>PO Number</th><th>Material</th><th>Description</th><th>Owner</th>
+      <th>PO Qty</th><th>Stock</th><th>Transit</th><th>Gap</th><th>Coverage</th><th>Status</th>
+    </tr></thead>`;
+    const tbody = rows.map(r => {
+      const pct = Math.round((r.coverage||0)*100);
+      const col = coverageColor(r.coverage||0);
+      return `<tr>
+        <td class="mono">${r.po_number}</td>
+        <td class="mono dim">${r.material}</td>
+        <td>${r.description}</td>
+        <td style="font-size:12px;color:#94a3b8;">${r.owner}</td>
+        <td class="amt">${(r.po_qty||0).toLocaleString()}</td>
+        <td>${(r.stock||0).toLocaleString()}</td>
+        <td style="color:var(--inv-primary);">${(r.transit_qty||0).toLocaleString()}</td>
+        <td style="color:var(--inv-red);font-weight:600;">${(r.gap||0).toLocaleString()}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="inv-progress-bar" style="flex:1;"><div class="inv-progress-fill ${col}" style="width:${pct}%;"></div></div>
+            <span style="font-size:11px;min-width:30px;text-align:right;">${pct}%</span>
+          </div>
+        </td>
+        <td><span class="inv-tag ${(r.status||'').toLowerCase()}">${r.status}</span></td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<table>${thead}<tbody>${tbody}</tbody></table>`;
+  }
+
+  /* ── Material Table ────────────────────────────────────────────── */
+  function renderMaterialTable(rows) {
+    const el = document.getElementById('materialContainer');
+    if (!rows || !rows.length) {
+      el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No material data.</p></div>';
+      return;
+    }
+    const thead = `<thead><tr>
+      <th>Material</th><th>Description</th><th>Stock</th><th>In Transit</th>
+      <th>Total Available</th><th>PO Demand</th><th>Gap</th><th>Coverage</th><th>Status</th>
+    </tr></thead>`;
+    const tbody = rows.map(r => {
+      const pct = Math.round((r.coverage||0)*100);
+      const col = coverageColor(r.coverage||0);
+      return `<tr>
+        <td class="mono">${r.material}</td>
+        <td>${r.description}</td>
+        <td class="amt">${(r.stock||0).toLocaleString()}</td>
+        <td style="color:var(--inv-primary);">${(r.transit||0).toLocaleString()}</td>
+        <td style="font-weight:600;">${(r.total_available||0).toLocaleString()}</td>
+        <td class="amt">${(r.po_demand||0).toLocaleString()}</td>
+        <td style="color:var(--inv-red);font-weight:600;">${(r.gap||0).toLocaleString()}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="inv-progress-bar" style="flex:1;"><div class="inv-progress-fill ${col}" style="width:${pct}%;"></div></div>
+            <span style="font-size:11px;min-width:30px;text-align:right;">${pct}%</span>
+          </div>
+        </td>
+        <td><span class="inv-tag ${(r.status||'').toLowerCase()}">${r.status}</span></td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<table>${thead}<tbody>${tbody}</tbody></table>`;
+  }
+
+  /* ── Branch Table ──────────────────────────────────────────────── */
+  function renderBranchTable(branches, totals) {
+    const el = document.getElementById('branchContainer');
+    if (!branches || !branches.length) {
+      el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No branch data.</p></div>';
+      return;
+    }
+    const thead = `<thead><tr>
+      <th>Branch</th><th>Plant</th><th>Stock</th><th>In Transit</th><th>Total</th><th>Share</th>
+    </tr></thead>`;
+    const grandTotal = totals?.total || branches.reduce((s,b) => s + b.total, 0) || 1;
+    const tbody = branches.map(b => {
+      const pct = Math.round((b.total / grandTotal) * 100);
+      return `<tr>
+        <td style="font-weight:600;">${b.branch}</td>
+        <td class="mono dim">${b.plant}</td>
+        <td class="amt">${(b.stock||0).toLocaleString()}</td>
+        <td style="color:var(--inv-primary);">${(b.transit||0).toLocaleString()}</td>
+        <td style="font-weight:700;">${(b.total||0).toLocaleString()}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="inv-progress-bar" style="flex:1;"><div class="inv-progress-fill green" style="width:${pct}%;"></div></div>
+            <span style="font-size:11px;min-width:30px;text-align:right;">${pct}%</span>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+    const foot = totals ? `<tfoot><tr>
+      <td colspan="2" style="font-weight:700;">TOTAL</td>
+      <td class="amt" style="font-weight:700;">${(totals.stock||0).toLocaleString()}</td>
+      <td style="color:var(--inv-primary);font-weight:700;">${(totals.transit||0).toLocaleString()}</td>
+      <td style="font-weight:700;">${(totals.total||0).toLocaleString()}</td>
+      <td>100%</td>
+    </tr></tfoot>` : '';
+    el.innerHTML = `<table>${thead}<tbody>${tbody}</tbody>${foot}</table>`;
+  }
+
+  /* ── Alerts ────────────────────────────────────────────────────── */
+  function renderAlerts(alerts) {
+    const con = document.getElementById('alertContainer');
+    const cnt = document.getElementById('alertCount');
+    if (!alerts || !alerts.length) {
+      cnt.textContent = '0 alerts';
+      con.innerHTML = '<div class="inv-empty"><i class="bi bi-shield-check"></i><p>All POs within acceptable coverage</p></div>';
+      return;
+    }
+    cnt.textContent = `${alerts.length} alert${alerts.length!==1?'s':''}`;
+    con.innerHTML = alerts.slice(0,6).map(a =>
+      `<div class="inv-alert-banner ${a.severity==='CRITICAL'?'critical':'warning'}">
+        <i class="bi bi-${a.severity==='CRITICAL'?'exclamation-octagon':'exclamation-triangle'} inv-alert-icon"></i>
+        <div class="inv-alert-body"><strong>${a.entity}</strong> — ${a.message}</div>
+      </div>`
+    ).join('');
+  }
+
+  /* ── Filter + search ────────────────────────────────────────────── */
+  window.asFilterStatus = function(status, btn) {
+    _currentFilter = status;
+    document.querySelectorAll('.inv-filter-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  };
+  window.asSearch = function(val) { _searchVal = val.toLowerCase(); applyFilters(); };
+  function applyFilters() {
+    let rows = _allRows;
+    if (_currentFilter !== 'ALL') rows = rows.filter(r => r.status === _currentFilter);
+    if (_searchVal) rows = rows.filter(r =>
+      (r.po_number||'').toLowerCase().includes(_searchVal) ||
+      (r.material||'').toLowerCase().includes(_searchVal) ||
+      (r.description||'').toLowerCase().includes(_searchVal)
+    );
+    renderPOTable(rows);
+  }
+
+  /* ── Load PO Mapping ────────────────────────────────────────────── */
+  window.asRefresh = function() { load(); };
+
+  function load() {
+    fetch('/autostock/api/map-all')
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        _allRows = data.mapping?.data || [];
+        const syncInfo = data.sync_info || {};
+        document.getElementById('syncBadge').className = syncInfo.source === 'SAP_LIVE' ? 'inv-sap-badge' : 'inv-sap-badge sim';
+        document.getElementById('syncBadgeText').textContent = syncInfo.source === 'SAP_LIVE' ? 'SAP LIVE' : 'SAP SIM';
+        document.getElementById('syncTs').innerHTML = `<i class="bi bi-clock"></i> ${new Date().toLocaleTimeString()}`;
+        renderKPIs(data.mapping?.summary || {});
+        applyFilters();
+        renderAlerts(data.alerts?.data || []);
+      })
+      .catch(err => {
+        document.getElementById('tableContainer').innerHTML =
+          `<div class="inv-empty"><i class="bi bi-wifi-off"></i><p>Failed to load: ${err.message}</p></div>`;
+      });
+  }
+
+  /* ── Load Material Stock ─────────────────────────────────────────── */
+  window.loadMaterial = function() {
+    _materialLoaded = true;
+    document.getElementById('materialContainer').innerHTML =
+      '<div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading material data…</p></div>';
+    fetch('/autostock/api/material-stock')
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        renderMaterialTable(data.materials || []);
+      })
+      .catch(err => {
+        document.getElementById('materialContainer').innerHTML =
+          `<div class="inv-empty"><i class="bi bi-wifi-off"></i><p>Failed: ${err.message}</p></div>`;
+      });
+  };
+
+  /* ── Load Branch Stock ───────────────────────────────────────────── */
+  window.loadBranch = function() {
+    _branchLoaded = true;
+    document.getElementById('branchContainer').innerHTML =
+      '<div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading branch data…</p></div>';
+    fetch('/livestock/api/branch-stock')
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        renderBranchTable(data.branches || [], data.totals);
+      })
+      .catch(err => {
+        document.getElementById('branchContainer').innerHTML =
+          `<div class="inv-empty"><i class="bi bi-wifi-off"></i><p>Failed: ${err.message}</p></div>`;
+      });
+  };
+
+  load();
+})();
+</script>
+{% endblock %}

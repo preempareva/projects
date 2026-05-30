@@ -1,0 +1,1451 @@
+{% extends "base.html" %}
+{% block title %}Inventory Intelligence — APEX{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inventory.css') }}">
+<style>
+  /* Inventory Hub — Apex-compatible overrides (light + dark via --inv-* tokens) */
+  .inv-module-bar {
+    display: flex;
+    gap: 4px;
+    padding: 4px 0 0;
+    border-bottom: 2px solid var(--inv-border);
+    margin-bottom: 20px;
+    position: sticky;
+    top: 88px;
+    z-index: 5;
+    background: var(--inv-sf-lowest);
+  }
+
+  .inv-module-btn {
+    padding: 10px 20px 9px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    color: var(--inv-on-v);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+
+  .inv-module-btn.active {
+    color: var(--inv-primary);
+    border-bottom-color: var(--inv-primary);
+  }
+
+  .inv-module-btn:hover:not(.active) {
+    color: var(--inv-on);
+  }
+
+  .inv-module-pane {
+    display: none;
+  }
+
+  .inv-module-pane.active {
+    display: block;
+  }
+
+  .po-table-wrap {
+    overflow-x: auto;
+  }
+
+  .po-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .po-table th {
+    background: rgba(8, 145, 178, .1);
+    color: var(--inv-primary);
+    padding: 8px 10px;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+  }
+
+  .po-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--inv-border);
+    white-space: nowrap;
+    color: var(--inv-on);
+  }
+
+  .po-table tr:hover td {
+    background: rgba(8, 145, 178, .04);
+  }
+
+  .po-badge {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .po-badge.COVERED {
+    background: rgba(5, 150, 105, .12);
+    color: var(--inv-green);
+  }
+
+  .po-badge.PARTIAL {
+    background: rgba(217, 119, 6, .12);
+    color: var(--inv-amber);
+  }
+
+  .po-badge.CRITICAL {
+    background: rgba(220, 38, 38, .12);
+    color: var(--inv-red);
+  }
+
+  .pred-bar-outer {
+    background: var(--inv-sf-highest);
+    border-radius: 4px;
+    height: 8px;
+    width: 100px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .pred-bar-inner {
+    height: 100%;
+    border-radius: 4px;
+  }
+
+  .bar-HEALTHY {
+    background: var(--inv-green);
+  }
+
+  .bar-LOW {
+    background: var(--inv-amber);
+  }
+
+  .bar-CRITICAL {
+    background: var(--inv-red);
+  }
+
+  .bar-STOCKOUT {
+    background: var(--inv-purple);
+  }
+
+  .health-HEALTHY {
+    color: var(--inv-green);
+    font-weight: 700;
+  }
+
+  .health-LOW {
+    color: var(--inv-amber);
+    font-weight: 700;
+  }
+
+  .health-CRITICAL {
+    color: var(--inv-red);
+    font-weight: 700;
+  }
+
+  .health-STOCKOUT {
+    color: var(--inv-purple);
+    font-weight: 700;
+  }
+
+  .inv-filter-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .inv-filter-row select,
+  .inv-filter-row input {
+    background: var(--inv-sf-low);
+    border: 1px solid var(--inv-border);
+    color: var(--inv-on);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    min-width: 160px;
+  }
+
+  .inv-search {
+    min-width: 220px !important;
+  }
+
+  .inv-mini-kpis {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .inv-mini-kpi {
+    background: var(--inv-sf-low);
+    border: 1px solid var(--inv-border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    min-width: 120px;
+  }
+
+  .inv-mini-kpi .label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--inv-on-v);
+    margin-bottom: 4px;
+  }
+
+  .inv-mini-kpi .value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--inv-on);
+  }
+
+  .inv-mini-kpi.blue .value {
+    color: var(--inv-primary);
+  }
+
+  .inv-mini-kpi.amber .value {
+    color: var(--inv-amber);
+  }
+
+  .inv-mini-kpi.red .value {
+    color: var(--inv-red);
+  }
+
+  .inv-mini-kpi.green .value {
+    color: var(--inv-green);
+  }
+
+  .inv-section-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .inv-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--inv-on);
+  }
+
+  /* ── WOS row color bands ───────────────────── */
+  .wos-row-low { background: rgba(239,68,68,.04); }
+  .wos-row-excess { background: rgba(0,153,187,.04); }
+  .wos-score-low { color: #ef4444; font-weight: 700; }
+  .wos-score-mid { color: #f59e0b; font-weight: 700; }
+  .wos-score-ok  { color: #10b981; font-weight: 700; }
+
+  /* ── Fill Days timeline ─────────────────────── */
+  .fill-timeline { display:flex; flex-direction:column; gap:10px; }
+  .fill-branch-row { display:flex; align-items:center; gap:12px; }
+  .fill-branch-name { font-weight:600; font-size:12px; min-width:150px; max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--inv-on); }
+  .fill-bar { display:flex; height:24px; border-radius:6px; overflow:hidden; flex:1; gap:1px; }
+  .fill-seg { display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:rgba(255,255,255,.92); padding:0 4px; transition:width .4s ease; white-space:nowrap; }
+  .fill-seg.po  { background:#0099bb; }
+  .fill-seg.so  { background:#f59e0b; }
+  .fill-seg.inv { background:#10b981; }
+  .fill-total-badge { font-size:11px; font-weight:700; min-width:40px; text-align:right; color:var(--inv-on); }
+  .fill-legend { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+  .fill-legend span { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--inv-muted); }
+  .fill-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; }
+
+  /* ── Transfer Planner cards ─────────────────── */
+  .transfer-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .transfer-card { background:var(--inv-sf); border:1px solid var(--inv-border); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; transition:border-color .2s; }
+  .transfer-card .tc-sku { font-family:monospace; font-size:12px; font-weight:700; color:var(--inv-primary); }
+  .transfer-card .tc-route { font-size:12px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .transfer-card .tc-qty { font-size:20px; font-weight:800; color:var(--inv-on); }
+  .transfer-card .tc-actions { display:flex; gap:8px; margin-top:2px; }
+  .transfer-card.dismissed { opacity:0.35; pointer-events:none; }
+  .transfer-card.approved  { border-color:var(--inv-green) !important; background:rgba(16,185,129,.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="workspaceShell" class="workspace-shell" data-module="inventory">
+
+  {# ── Left sidebar ─────────────────────────────────────────────────── #}
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+
+    <div class="workspace-module-info">
+      <p class="workspace-nav-eyebrow">Inventory Intelligence</p>
+      <p class="workspace-module-info-desc">AutoStock &middot; InventIQ &middot; LiveStock &mdash; unified stock
+        management.</p>
+    </div>
+
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link" href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.description or '' }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link is-active tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  {# ── Main content ─────────────────────────────────────────────────── #}
+  <section class="workspace-main">
+
+    {# Toolbar #}
+    <div class="workspace-toolbar">
+      <div>
+        <p class="workspace-eyebrow">Inventory Intelligence</p>
+        <h1 class="workspace-title">Inventory Hub</h1>
+        <p class="workspace-subtitle">AutoStock &middot; InventIQ &middot; LiveStock &mdash; all in one place</p>
+      </div>
+      <div class="workspace-toolbar-actions">
+        <span id="liveBadge" class="inv-sap-badge"><span class="dot"></span>LIVE</span>
+        <span class="inv-sync-ts" id="syncTs"><i class="bi bi-clock"></i> &mdash;</span>
+      </div>
+    </div>
+
+    <!-- Module Tab Bar -->
+    <div class="inv-module-bar">
+      <button class="inv-module-btn active" onclick="switchModule('autostock',this)">
+        <i class="bi bi-box-seam"></i> AutoStock
+      </button>
+      <button class="inv-module-btn" onclick="switchModule('inventiq',this)">
+        <i class="bi bi-graph-up-arrow"></i> InventIQ
+      </button>
+      <button class="inv-module-btn" onclick="switchModule('livestock',this)">
+        <i class="bi bi-broadcast"></i> LiveStock
+      </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+       PANE 1 — AUTOSTOCK
+  ════════════════════════════════════════════════════════════════ -->
+    <div id="pane-autostock" class="inv-module-pane active" style="padding:24px 28px;">
+
+      <!-- Sub-tabs -->
+      <div
+        style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:0;">
+        <button class="inv-tab-btn active" onclick="asTab('po',this)">PO Mapping</button>
+        <button class="inv-tab-btn" onclick="asTab('predictive',this)">Predictive</button>
+        <button class="inv-tab-btn" onclick="asTab('material',this)">By Material</button>
+      </div>
+
+      <!-- PO Mapping Tab -->
+      <div id="as-po" class="as-sub active">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-file-earmark-text"></i> PO Mapping Table</span>
+          <div class="inv-filter-row" style="margin:0;">
+            <input id="poSearch" class="inv-search" type="text" placeholder="Search PO / Material / Customer…"
+              oninput="filterPO()">
+            <select id="poStatus" onchange="filterPO()">
+              <option value="">All Status</option>
+              <option>COVERED</option>
+              <option>PARTIAL</option>
+              <option>CRITICAL</option>
+            </select>
+            <select id="poBrand" onchange="filterPO()">
+              <option value="">All Brands</option>
+              {% for b in brands %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+            </select>
+            <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="loadPO()">
+              <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="inv-mini-kpis">
+          <div class="inv-mini-kpi blue">
+            <div class="label">Total POs</div>
+            <div class="value" id="kpi-po-total">—</div>
+          </div>
+          <div class="inv-mini-kpi green">
+            <div class="label">Covered</div>
+            <div class="value" id="kpi-po-cov">—</div>
+          </div>
+          <div class="inv-mini-kpi amber">
+            <div class="label">Partial</div>
+            <div class="value" id="kpi-po-par">—</div>
+          </div>
+          <div class="inv-mini-kpi red">
+            <div class="label">Critical</div>
+            <div class="value" id="kpi-po-cri">—</div>
+          </div>
+          <div class="inv-mini-kpi blue" style="min-width:160px;">
+            <div class="label">Pending Qty</div>
+            <div class="value" id="kpi-po-pend">—</div>
+          </div>
+        </div>
+        <div id="poMsg" style="color:#94a3b8;font-size:13px;padding:12px 0;"></div>
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Customer</th>
+                <th>PO No.</th>
+                <th>PO Expiry</th>
+                <th>Material</th>
+                <th>Pur.Grp</th>
+                <th>Brand</th>
+                <th>SO Qty</th>
+                <th>Invoice Qty</th>
+                <th>Invoice Date</th>
+                <th>Pending Qty</th>
+                <th>Status</th>
+                <th>Stock</th>
+                <th>Transit</th>
+              </tr>
+            </thead>
+            <tbody id="poBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Predictive Tab -->
+      <div id="as-predictive" class="as-sub" style="display:none;">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-lightning-charge"></i> Predictive Stock Analysis</span>
+          <div class="inv-filter-row" style="margin:0;">
+            <input id="predSearch" type="text" placeholder="Search material…" oninput="filterPred()">
+            <select id="predHealth" onchange="filterPred()">
+              <option value="">All Health</option>
+              <option>HEALTHY</option>
+              <option>LOW</option>
+              <option>CRITICAL</option>
+              <option>STOCKOUT</option>
+            </select>
+            <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="loadPredictive()">
+              <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin-bottom:16px;">
+          Avg monthly demand → months of stock on hand → 2-month safety stock target
+        </p>
+        <div class="inv-mini-kpis">
+          <div class="inv-mini-kpi green">
+            <div class="label">Healthy (≥3 mo)</div>
+            <div class="value" id="kpi-pred-h">—</div>
+          </div>
+          <div class="inv-mini-kpi amber">
+            <div class="label">Low (1-3 mo)</div>
+            <div class="value" id="kpi-pred-l">—</div>
+          </div>
+          <div class="inv-mini-kpi red">
+            <div class="label">Critical (&lt;1 mo)</div>
+            <div class="value" id="kpi-pred-c">—</div>
+          </div>
+          <div class="inv-mini-kpi" style="border-color:#7c3aed33;">
+            <div class="label" style="color:#7c3aed;">Stockout</div>
+            <div class="value" style="color:#7c3aed;" id="kpi-pred-s">—</div>
+          </div>
+        </div>
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Description</th>
+                <th>Stock</th>
+                <th>Transit</th>
+                <th>Total Avail</th>
+                <th>Avg Monthly Demand</th>
+                <th>Months Cover</th>
+                <th>Should Have (2mo)</th>
+                <th>Surplus / Deficit</th>
+                <th>Health</th>
+              </tr>
+            </thead>
+            <tbody id="predBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- By Material Tab -->
+      <div id="as-material" class="as-sub" style="display:none;">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-boxes"></i> Stock by Material</span>
+          <div class="inv-filter-row" style="margin:0;">
+            <input id="matSearch" class="inv-search" type="text" placeholder="Search material / description…" oninput="filterMat()">
+            <select id="matStatus" onchange="filterMat()">
+              <option value="">All Status</option>
+              <option>COVERED</option>
+              <option>PARTIAL</option>
+              <option>CRITICAL</option>
+            </select>
+            <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="loadMaterial()">
+              <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div id="matMsg" style="color:#94a3b8;font-size:13px;padding:8px 0;"></div>
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Material</th>
+                <th>Description</th>
+                <th>Stock</th>
+                <th>Transit</th>
+                <th>Total Avail</th>
+                <th>PO Demand</th>
+                <th>Gap</th>
+                <th>Coverage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="matBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+       PANE 2 — INVENTIQ
+  ════════════════════════════════════════════════════════════════ -->
+    <div id="pane-inventiq" class="inv-module-pane" style="padding:24px 28px;">
+      <div
+        style="display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:0;">
+        <button class="inv-tab-btn active" onclick="iqTab('wos',this)">WOS Analysis</button>
+        <button class="inv-tab-btn" onclick="iqTab('fill',this)">Fill Days</button>
+        <button class="inv-tab-btn" onclick="iqTab('transfer',this)">Transfer Planner</button>
+        <button class="inv-tab-btn" onclick="iqTab('ageing',this)">Ageing Report</button>
+      </div>
+
+      <!-- WOS -->
+      <div id="iq-wos" class="iq-sub active">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-bar-chart-line"></i> Weeks of Stock (WOS)</span>
+          <div class="inv-filter-row" style="margin:0;flex-wrap:wrap;">
+            <input id="wosSearch" class="inv-search" type="text" placeholder="Search material / branch…" oninput="filterWOS()">
+            <select id="wosStatus" onchange="filterWOS()">
+              <option value="">All Status</option>
+              <option>OK</option>
+              <option>LOW</option>
+              <option>EXCESS</option>
+            </select>
+            <select id="wosBranch" onchange="loadWOSData()">
+              <option value="">All Branches</option>
+              {% for b in branches %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+            </select>
+            <select id="wosBrand" onchange="loadWOSData()">
+              <option value="">All Brands</option>
+              {% for b in brands %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+            </select>
+            <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="loadWOSData()">
+              <i class="bi bi-play-fill"></i> Run Analysis
+            </button>
+            <a id="wosExportBtn" class="inv-btn inv-btn-ghost inv-btn-sm" href="/inventory/api/wos-export" target="_blank">
+              <i class="bi bi-file-earmark-excel"></i> Export Excel
+            </a>
+          </div>
+        </div>
+        <div class="inv-mini-kpis">
+          <div class="inv-mini-kpi blue">
+            <div class="label">Total SKUs</div>
+            <div class="value" id="iq-kpi-total">—</div>
+          </div>
+          <div class="inv-mini-kpi green">
+            <div class="label">Healthy (OK)</div>
+            <div class="value" id="iq-kpi-ok">—</div>
+          </div>
+          <div class="inv-mini-kpi amber">
+            <div class="label">Low</div>
+            <div class="value" id="iq-kpi-low">—</div>
+          </div>
+          <div class="inv-mini-kpi red">
+            <div class="label">Excess</div>
+            <div class="value" id="iq-kpi-crit">—</div>
+          </div>
+        </div>
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th>Description</th>
+                <th>Branch</th>
+                <th>Brand</th>
+                <th>SO Qty</th>
+                <th>Invoice Qty</th>
+                <th>Pending Qty</th>
+                <th>Avg Daily Demand</th>
+                <th>WOS</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="wosBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fill Days -->
+      <div id="iq-fill" class="iq-sub" style="display:none;">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-calendar3"></i> Fill Days Pipeline by Branch</span>
+          <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="iqLoadFill()">
+            <i class="bi bi-arrow-repeat"></i> Refresh
+          </button>
+        </div>
+        <div class="fill-legend">
+          <span><i style="background:#0099bb;"></i>PO → SO</span>
+          <span><i style="background:#f59e0b;"></i>SO → Invoice</span>
+          <span><i style="background:#10b981;"></i>Invoice → Delivery</span>
+        </div>
+        <div id="fillTimeline" class="fill-timeline">
+          <p style="color:#94a3b8;font-size:13px;">Click Refresh to load fill days data.</p>
+        </div>
+      </div>
+
+      <!-- Transfer Planner -->
+      <div id="iq-transfer" class="iq-sub" style="display:none;">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-arrow-left-right"></i> Transfer Recommendations</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="transfer-note" style="font-size:12px;color:#94a3b8;">Based on WOS data</span>
+            <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="buildTransferPlan()">
+              <i class="bi bi-arrow-repeat"></i> Recalculate
+            </button>
+          </div>
+        </div>
+        <div id="transferEmpty" style="color:#94a3b8;font-size:13px;padding:8px 0;">
+          Run WOS analysis first, then switch here to see transfer recommendations.
+        </div>
+        <div id="transferGrid" class="transfer-grid"></div>
+      </div>
+
+      <!-- Ageing Report -->
+      <div id="iq-ageing" class="iq-sub" style="display:none;">
+        <div class="inv-section-hdr">
+          <span class="inv-section-title"><i class="bi bi-hourglass-split"></i> Ageing Report</span>
+          <div class="inv-filter-row" style="margin:0;flex-wrap:wrap;">
+            <select id="ageView" onchange="loadAgeing()">
+              <option value="vendor">Vendor / Material View</option>
+              <option value="branch">Branch View</option>
+            </select>
+            <select id="ageBranch" onchange="loadAgeing()">
+              <option value="">All Branches</option>
+              {% for b in branches %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+            </select>
+            <select id="ageBrand" onchange="loadAgeing()">
+              <option value="">All Brands</option>
+              {% for b in brands %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+            </select>
+            <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="loadAgeing()">
+              <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+            <a id="ageExportBtn" class="inv-btn inv-btn-ghost inv-btn-sm" href="/inventory/api/ageing-export?view=vendor" target="_blank">
+              <i class="bi bi-file-earmark-excel"></i> Export Excel
+            </a>
+          </div>
+        </div>
+        <div class="inv-mini-kpis" id="ageKPIs"></div>
+        <div id="ageMsg" style="color:#94a3b8;font-size:13px;padding:8px 0;"></div>
+        <div class="po-table-wrap">
+          <table class="po-table" id="ageTable">
+            <thead id="ageThead"></thead>
+            <tbody id="ageBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+       PANE 3 — LIVESTOCK
+  ════════════════════════════════════════════════════════════════ -->
+    <div id="pane-livestock" class="inv-module-pane" style="padding:24px 28px;">
+      <div
+        style="display:flex;gap:4px;align-items:center;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:0;flex-wrap:wrap;">
+        <button class="inv-tab-btn active" onclick="lsTab('brand',this)">Brand / Model</button>
+        <button class="inv-tab-btn" onclick="lsTab('branch',this)">By Branch</button>
+        <div style="margin-left:auto;display:flex;gap:8px;padding-bottom:8px;">
+          <input id="lsSearch" class="inv-search" type="text" placeholder="Search model / SKU…" oninput="lsFilterBrand()">
+          <select id="lsBrandFilter" onchange="lsFilterBrand()">
+            <option value="">All Brands</option>
+            {% for b in brands %}<option value="{{ b.value }}">{{ b.label }}</option>{% endfor %}
+          </select>
+
+          <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--inv-on-v);white-space:nowrap;cursor:pointer;">
+            <input type="checkbox" id="lsHideBoxd" onchange="lsFilterBrand()" style="cursor:pointer;"> Hide BOXD
+          </label>
+          <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="lsRefresh()">
+            <i class="bi bi-cloud-download"></i> Refresh SAP
+          </button>
+        </div>
+      </div>
+
+      <div class="inv-mini-kpis">
+        <div class="inv-mini-kpi blue">
+          <div class="label">Total Models</div>
+          <div class="value" id="ls-kpi-total">—</div>
+        </div>
+        <div class="inv-mini-kpi amber">
+          <div class="label">Low Stock</div>
+          <div class="value" id="ls-kpi-low">—</div>
+        </div>
+        <div class="inv-mini-kpi red">
+          <div class="label">Zero Stock</div>
+          <div class="value" id="ls-kpi-zero">—</div>
+        </div>
+        <div class="inv-mini-kpi green">
+          <div class="label">In Transit</div>
+          <div class="value" id="ls-kpi-transit">—</div>
+        </div>
+      </div>
+
+      <!-- Brand/Model -->
+
+      <!-- Stock Alert Banner -->
+      <div id="lsAlertBanner" style="display:none;margin:10px 0;padding:12px 16px;border-radius:10px;background:linear-gradient(135deg,#fee2e2,#fecaca);border:1px solid #f87171;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <i class="bi bi-exclamation-triangle-fill" style="color:#dc2626;font-size:18px;"></i>
+        <span id="lsAlertMsg" style="flex:1;font-weight:600;font-size:13px;color:#7f1d1d;"></span>
+        <button onclick="lsSendAlertEmail()" id="lsEmailBtn" class="inv-btn inv-btn-sm" style="background:#dc2626;color:#fff;border:none;font-size:12px;">
+          <i class="bi bi-envelope-fill"></i> Send Email Alert
+        </button>
+        <button onclick="document.getElementById('lsAlertBanner').style.display='none'" style="background:transparent;border:none;color:#7f1d1d;cursor:pointer;font-size:16px;line-height:1;padding:0 4px;">&#x2715;</button>
+      </div>
+      <div id="ls-brand" class="ls-sub active">
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>Brand</th>
+                <th>Model / SKU</th>
+                <th>Stock</th>
+                <th>Transit</th>
+                <th>Total</th>
+                <th>Threshold</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="lsBrandBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Branch -->
+      <div id="ls-branch" class="ls-sub" style="display:none;">
+        <div class="po-table-wrap">
+          <table class="po-table">
+            <thead>
+              <tr>
+                <th>Branch</th>
+                <th>Plant</th>
+                <th>Stock</th>
+                <th>Transit</th>
+                <th>Total</th>
+                <th>Materials</th>
+              </tr>
+            </thead>
+            <tbody id="lsBranchBody"></tbody>
+            <tfoot id="lsBranchFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</div><!-- /workspaceShell -->
+
+<script>
+  document.body.classList.add('workspace-page');
+  (function () {
+    'use strict';
+
+    /* ── Shared helpers ─────────────────────────────────────────── */
+    function fmt(n) { return (n ?? 0).toLocaleString(); }
+    function ts() { document.getElementById('syncTs').innerHTML = '<i class="bi bi-clock"></i> ' + new Date().toLocaleTimeString(); }
+
+    /* ── Module tab switch ──────────────────────────────────────── */
+    let _lsLoaded = false, _iqLoaded = false, _poLoaded = false;
+    let _matLoaded = false, _branchLoaded = false, _predLoaded = false;
+
+    window.switchModule = function (id, btn) {
+      document.querySelectorAll('.inv-module-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.inv-module-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('pane-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'autostock' && !_poLoaded) loadPO();
+      if (id === 'inventiq' && !_iqLoaded) iqInit();
+      if (id === 'livestock' && !_lsLoaded) lsRefresh();
+    };
+
+    /* ═════════════════════════════════════════════════════════════
+       AUTO-STOCK
+    ═══════════════════════════════════════════════════════════ */
+    let _allPO = [], _allPred = [], _allMat = [], _allBranch = [];
+
+    /* ── Sub-tab switch ─────────────────────────────────────────── */
+    window.asTab = function (id, btn) {
+      document.querySelectorAll('.as-sub').forEach(d => d.style.display = 'none');
+      document.querySelectorAll('#pane-autostock .inv-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('as-' + id).style.display = '';
+      btn.classList.add('active');
+      if (id === 'predictive' && !_predLoaded) loadPredictive();
+      if (id === 'material' && !_matLoaded) loadMaterial();
+      if (id === 'branch' && !_branchLoaded) loadBranch();
+    };
+
+    /* ── PO table ───────────────────────────────────────────────── */
+    window.loadPO = function () {
+      document.getElementById('poMsg').textContent = 'Loading…';
+      document.getElementById('poBody').innerHTML = '';
+      fetch('/inventory/api/po-table')
+        .then(r => r.json())
+        .then(d => {
+          _allPO = d.rows || [];
+          _poLoaded = true;
+          document.getElementById('poMsg').textContent = d.source ? ('Source: ' + d.source) : '';
+          updatePOKPIs(_allPO);
+          renderPOTable(_allPO);
+          ts();
+        }).catch(e => { document.getElementById('poMsg').textContent = 'Error: ' + e.message; });
+    };
+
+    function updatePOKPIs(rows) {
+      document.getElementById('kpi-po-total').textContent = rows.length;
+      document.getElementById('kpi-po-cov').textContent = rows.filter(r => r.status === 'COVERED').length;
+      document.getElementById('kpi-po-par').textContent = rows.filter(r => r.status === 'PARTIAL').length;
+      document.getElementById('kpi-po-cri').textContent = rows.filter(r => r.status === 'CRITICAL').length;
+      const pend = rows.reduce((s, r) => s + (r.pending_qty || 0), 0);
+      document.getElementById('kpi-po-pend').textContent = fmt(Math.round(pend));
+    }
+
+    function renderPOTable(rows) {
+      const tb = document.getElementById('poBody');
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#94a3b8;padding:20px;">No data</td></tr>'; return; }
+      tb.innerHTML = rows.map(r => `<tr>
+    <td>${r.name || '—'}</td>
+    <td>${r.customer || '—'}</td>
+    <td style="font-family:monospace;">${r.po_number}</td>
+    <td>${r.po_expiry || '—'}</td>
+    <td style="font-family:monospace;">${r.material}</td>
+    <td>${r.pur_grp || '—'}</td>
+    <td>${r.brand || '—'}</td>
+    <td style="text-align:right;">${fmt(r.so_qty)}</td>
+    <td style="text-align:right;">${fmt(r.invoice_qty)}</td>
+    <td>${r.invoice_date || '—'}</td>
+    <td style="text-align:right;font-weight:700;">${fmt(r.pending_qty)}</td>
+    <td><span class="po-badge ${r.status}">${r.status}</span></td>
+    <td style="text-align:right;">${fmt(r.stock)}</td>
+    <td style="text-align:right;">${fmt(r.transit)}</td>
+  </tr>`).join('');
+    }
+
+    window.filterPO = function () {
+      const q = document.getElementById('poSearch').value.toLowerCase();
+      const st = document.getElementById('poStatus').value;
+      const br = document.getElementById('poBrand').value;
+      const filtered = _allPO.filter(r => {
+        const txt = (r.po_number + r.material + r.customer + r.name + r.brand).toLowerCase();
+        return (!q || txt.includes(q)) &&
+          (!st || r.status === st) &&
+          (!br || r.pur_grp === br);
+      });
+      updatePOKPIs(filtered);
+      renderPOTable(filtered);
+    };
+
+    /* ── Predictive ─────────────────────────────────────────────── */
+    window.loadPredictive = function () {
+      document.getElementById('predBody').innerHTML = '<tr><td colspan="10" style="color:#94a3b8;padding:12px;">Loading…</td></tr>';
+      fetch('/inventory/api/predictive')
+        .then(r => r.json())
+        .then(d => {
+          _allPred = d.rows || [];
+          _predLoaded = true;
+          document.getElementById('kpi-pred-h').textContent = _allPred.filter(r => r.health === 'HEALTHY').length;
+          document.getElementById('kpi-pred-l').textContent = _allPred.filter(r => r.health === 'LOW').length;
+          document.getElementById('kpi-pred-c').textContent = _allPred.filter(r => r.health === 'CRITICAL').length;
+          document.getElementById('kpi-pred-s').textContent = _allPred.filter(r => r.health === 'STOCKOUT').length;
+          renderPredTable(_allPred);
+          ts();
+        }).catch(e => console.error('Predictive load:', e));
+    };
+
+    function renderPredTable(rows) {
+      const tb = document.getElementById('predBody');
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:20px;">No data</td></tr>'; return; }
+      tb.innerHTML = rows.map(r => {
+        const pct = Math.min(100, (r.months_cover / 6) * 100);
+        const sd = r.surplus_deficit >= 0
+          ? `<span style="color:#10b981;">+${fmt(r.surplus_deficit)}</span>`
+          : `<span style="color:#ef4444;">${fmt(r.surplus_deficit)}</span>`;
+        return `<tr>
+      <td style="font-family:monospace;">${r.material}</td>
+      <td>${r.description || '—'}</td>
+      <td style="text-align:right;">${fmt(r.stock)}</td>
+      <td style="text-align:right;">${fmt(r.transit)}</td>
+      <td style="text-align:right;">${fmt(r.total_available)}</td>
+      <td style="text-align:right;">${r.avg_monthly_demand}</td>
+      <td>
+        <div class="pred-bar-outer"><div class="pred-bar-inner bar-${r.health}" style="width:${pct}%;"></div></div>
+        <span style="margin-left:6px;font-size:11px;">${r.months_cover}mo</span>
+      </td>
+      <td style="text-align:right;">${fmt(r.should_have)}</td>
+      <td style="text-align:right;">${sd}</td>
+      <td class="health-${r.health}">${r.health}</td>
+    </tr>`;
+      }).join('');
+    }
+
+    window.filterPred = function () {
+      const q = document.getElementById('predSearch').value.toLowerCase();
+      const h = document.getElementById('predHealth').value;
+      renderPredTable(_allPred.filter(r =>
+        (!q || r.material.toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q)) &&
+        (!h || r.health === h)
+      ));
+    };
+
+    /* ── By Material ────────────────────────────────────────────── */
+    window.loadMaterial = function () {
+      document.getElementById('matMsg').textContent = 'Loading…';
+      fetch('/autostock/api/material-stock')
+        .then(r => r.json())
+        .then(d => {
+          _allMat = d.materials || [];
+          _matLoaded = true;
+          document.getElementById('matMsg').textContent = '';
+          filterMat();
+          ts();
+        }).catch(e => { document.getElementById('matMsg').textContent = 'Error: ' + e.message; });
+    };
+
+    function renderMatTable(rows) {
+      const tb = document.getElementById('matBody');
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:20px;">No data</td></tr>'; return; }
+      tb.innerHTML = rows.map((r, i) => `<tr>
+        <td>${i + 1}</td>
+        <td style="font-family:monospace;">${r.material}</td>
+        <td>${r.description || '—'}</td>
+        <td style="text-align:right;">${fmt(r.stock)}</td>
+        <td style="text-align:right;">${fmt(r.transit)}</td>
+        <td style="text-align:right;">${fmt(r.total_available)}</td>
+        <td style="text-align:right;">${fmt(r.po_demand)}</td>
+        <td style="text-align:right;color:${r.gap > 0 ? '#ef4444' : '#10b981'};">${fmt(r.gap)}</td>
+        <td>${Math.round(r.coverage * 100)}%</td>
+        <td><span class="po-badge ${r.status}">${r.status}</span></td>
+      </tr>`).join('');
+    }
+
+    window.filterMat = function () {
+      const q = document.getElementById('matSearch').value.toLowerCase();
+      const st = document.getElementById('matStatus').value;
+      renderMatTable(_allMat.filter(r =>
+        (!q || r.material.toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q)) &&
+        (!st || r.status === st)
+      ));
+    };
+
+    /* ── By Branch ──────────────────────────────────────────────── */
+    window.loadBranch = function () {
+      document.getElementById('branchMsg').textContent = 'Loading…';
+      fetch('/livestock/api/branch-stock')
+        .then(r => r.json())
+        .then(d => {
+          _allBranch = d.branches || [];
+          _branchLoaded = true;
+          document.getElementById('branchMsg').textContent = d.source ? ('Source: ' + d.source) : '';
+          filterBranch();
+          ts();
+        }).catch(e => { document.getElementById('branchMsg').textContent = 'Error: ' + e.message; });
+    };
+
+    window.filterBranch = function () {
+      const plant = document.getElementById('branchFilter').value;
+      const rows = plant ? _allBranch.filter(r => String(r.plant) === plant) : _allBranch;
+      const tb = document.getElementById('branchBody');
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px;">No data</td></tr>'; return; }
+      tb.innerHTML = rows.map(r => `<tr>
+    <td><strong>${r.name || r.branch || r.plant}</strong></td>
+    <td style="font-family:monospace;">${r.plant || '—'}</td>
+    <td style="text-align:right;">${fmt(r.stock || r.stock_qty || 0)}</td>
+    <td style="text-align:right;">${fmt(r.transit || r.transit_qty || 0)}</td>
+    <td style="text-align:right;font-weight:700;">${fmt(r.total || (r.stock || 0) + (r.transit || 0))}</td>
+    <td>${r.material_count || '—'}</td>
+  </tr>`).join('');
+      const totStock = rows.reduce((s, r) => s + (r.stock || r.stock_qty || 0), 0);
+      const totTransit = rows.reduce((s, r) => s + (r.transit || r.transit_qty || 0), 0);
+      document.getElementById('branchFoot').innerHTML = `<tr style="font-weight:800;background:rgba(0,153,187,.1);">
+    <td colspan="2">TOTAL</td>
+    <td style="text-align:right;">${fmt(Math.round(totStock))}</td>
+    <td style="text-align:right;">${fmt(Math.round(totTransit))}</td>
+    <td style="text-align:right;">${fmt(Math.round(totStock + totTransit))}</td>
+    <td>${rows.length} branches</td>
+  </tr>`;
+    };
+
+    /* ═════════════════════════════════════════════════════════════
+       INVENTIQ
+    ═══════════════════════════════════════════════════════════ */
+    let _iqData = null, _allWOS = [];
+
+    window.iqTab = function (id, btn) {
+      document.querySelectorAll('.iq-sub').forEach(d => d.style.display = 'none');
+      document.querySelectorAll('#pane-inventiq .inv-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('iq-' + id).style.display = '';
+      btn.classList.add('active');
+      if (id === 'fill') iqLoadFill();
+      if (id === 'transfer') {
+        if (!_allWOS.length) {
+          const emp = document.getElementById('transferEmpty');
+          emp.style.display = '';
+          emp.textContent = 'Loading WOS data…';
+          document.getElementById('transferGrid').innerHTML = '';
+          loadWOSData(buildTransferPlan);
+        } else {
+          buildTransferPlan();
+        }
+      }
+      if (id === 'ageing' && !_allAgeing.length) loadAgeing();
+    };
+
+    window.iqInit = function () {
+      _iqLoaded = true;
+      loadWOSData();
+    };
+
+    window.iqRunWOS = window.iqInit; // backward compat
+
+    window.loadWOSData = function () {
+      const branch = document.getElementById('wosBranch').value;
+      const brand  = document.getElementById('wosBrand').value;
+      // update export link
+      let expUrl = '/inventory/api/wos-export';
+      const params = [];
+      if (branch) params.push('branch=' + encodeURIComponent(branch));
+      if (brand)  params.push('brand='  + encodeURIComponent(brand));
+      if (params.length) expUrl += '?' + params.join('&');
+      document.getElementById('wosExportBtn').href = expUrl;
+
+      document.getElementById('wosBody').innerHTML = '<tr><td colspan="10" style="color:#94a3b8;padding:12px;">Loading…</td></tr>';
+      fetch('/inventory/api/wos-data?' + params.join('&'))
+        .then(r => r.json())
+        .then(d => {
+          _allWOS = d.rows || [];
+          document.getElementById('iq-kpi-total').textContent = _allWOS.length;
+          document.getElementById('iq-kpi-ok').textContent   = _allWOS.filter(x => x.wos_status === 'OK').length;
+          document.getElementById('iq-kpi-low').textContent  = _allWOS.filter(x => x.wos_status === 'LOW').length;
+          document.getElementById('iq-kpi-crit').textContent = _allWOS.filter(x => x.wos_status === 'EXCESS').length;
+          renderWOSTable(_allWOS);
+          ts();
+          if (typeof afterLoad === 'function') afterLoad();
+        }).catch(e => {
+          document.getElementById('wosBody').innerHTML = '<tr><td colspan="10" style="color:#ef4444;padding:12px;">Error: ' + e.message + '</td></tr>';
+        });
+    };
+
+    function renderWOSTable(items) {
+      const tb = document.getElementById('wosBody');
+      if (!items.length) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:20px;">No data. Click Run Analysis.</td></tr>'; return; }
+      tb.innerHTML = items.map(r => {
+        const wos = r.wos != null ? +r.wos : null;
+        const rowCls = r.wos_status === 'LOW' ? 'wos-row-low' : r.wos_status === 'EXCESS' ? 'wos-row-excess' : '';
+        const wosCls = wos == null ? '' : wos < 2 ? 'wos-score-low' : wos < 8 ? 'wos-score-mid' : 'wos-score-ok';
+        const badge  = r.wos_status === 'OK' ? 'COVERED' : r.wos_status === 'LOW' ? 'PARTIAL' : 'CRITICAL';
+        return `<tr class="${rowCls}">
+          <td style="font-family:monospace;">${r.material || '—'}</td>
+          <td>${r.material_desc || '—'}</td>
+          <td>${r.branch || '—'}</td>
+          <td>${r.brand || '—'}</td>
+          <td style="text-align:right;">${fmt(r.so_qty || 0)}</td>
+          <td style="text-align:right;">${fmt(r.invoice_qty || 0)}</td>
+          <td style="text-align:right;font-weight:700;">${fmt(r.pending_qty || 0)}</td>
+          <td style="text-align:right;">${r.avg_daily_demand != null ? (+r.avg_daily_demand).toFixed(2) : '—'}</td>
+          <td style="text-align:right;" class="${wosCls}">${wos != null ? wos.toFixed(1) : '—'}</td>
+          <td><span class="po-badge ${badge}">${r.wos_status || '—'}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    window.filterWOS = function () {
+      const q  = document.getElementById('wosSearch').value.toLowerCase();
+      const st = document.getElementById('wosStatus').value;
+      renderWOSTable(_allWOS.filter(r =>
+        (!q  || (r.material || '').toLowerCase().includes(q) || (r.material_desc || '').toLowerCase().includes(q) || (r.branch || '').toLowerCase().includes(q)) &&
+        (!st || r.wos_status === st)
+      ));
+    };
+
+    /* ── Ageing Report ─────────────────────────────────────────── */
+    let _allAgeing = [];
+
+    window.loadAgeing = function () {
+      const view   = document.getElementById('ageView').value;
+      const branch = document.getElementById('ageBranch').value;
+      const brand  = document.getElementById('ageBrand').value;
+      const params = ['view=' + view];
+      if (branch) params.push('branch=' + encodeURIComponent(branch));
+      if (brand)  params.push('brand='  + encodeURIComponent(brand));
+      // update export link
+      document.getElementById('ageExportBtn').href = '/inventory/api/ageing-export?' + params.join('&');
+      document.getElementById('ageMsg').textContent = 'Loading…';
+      document.getElementById('ageBody').innerHTML = '';
+
+      fetch('/inventory/api/ageing?' + params.join('&'))
+        .then(r => r.json())
+        .then(d => {
+          _allAgeing = d.rows || [];
+          document.getElementById('ageMsg').textContent = '';
+          renderAgeingTable(_allAgeing, d.view || view);
+          ts();
+        }).catch(e => {
+          document.getElementById('ageMsg').textContent = 'Error: ' + e.message;
+        });
+    };
+
+    function renderAgeingTable(rows, view) {
+      const thead = document.getElementById('ageThead');
+      const tbody = document.getElementById('ageBody');
+      const kpis  = document.getElementById('ageKPIs');
+
+      // KPIs
+      const buckets = { '0-30': 0, '31-60': 0, '61-90': 0, '90+': 0 };
+      rows.forEach(r => {
+        const b = r.bucket || (r.avg_age_days <= 30 ? '0-30' : r.avg_age_days <= 60 ? '31-60' : r.avg_age_days <= 90 ? '61-90' : '90+');
+        if (buckets[b] !== undefined) buckets[b]++;
+      });
+      kpis.innerHTML = `
+        <div class="inv-mini-kpi green"><div class="label">0-30 days</div><div class="value">${buckets['0-30']}</div></div>
+        <div class="inv-mini-kpi amber"><div class="label">31-60 days</div><div class="value">${buckets['31-60']}</div></div>
+        <div class="inv-mini-kpi" style="border-color:#f97316;"><div class="label" style="color:#f97316;">61-90 days</div><div class="value" style="color:#f97316;">${buckets['61-90']}</div></div>
+        <div class="inv-mini-kpi red"><div class="label">90+ days</div><div class="value">${buckets['90+']}</div></div>
+        <div class="inv-mini-kpi blue"><div class="label">Total Items</div><div class="value">${rows.length}</div></div>`;
+
+      if (!rows.length) {
+        thead.innerHTML = ''; tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:20px;">No data</td></tr>';
+        return;
+      }
+
+      if (view === 'branch') {
+        thead.innerHTML = '<tr><th>Branch</th><th>Plant</th><th>Total POs</th><th>Pending Qty</th><th>Pending Value (INR)</th><th>Avg Age (days)</th><th>0-30</th><th>31-60</th><th>61-90</th><th>90+</th></tr>';
+        tbody.innerHTML = rows.map(r => {
+          const ageCls = r.avg_age_days > 90 ? 'color:#ef4444;font-weight:700;' : r.avg_age_days > 60 ? 'color:#f97316;font-weight:700;' : r.avg_age_days > 30 ? 'color:#f59e0b;' : 'color:#10b981;';
+          return `<tr>
+            <td><strong>${r.branch || '—'}</strong></td>
+            <td style="font-family:monospace;">${r.plant || '—'}</td>
+            <td style="text-align:right;">${fmt(r.total_rows || 0)}</td>
+            <td style="text-align:right;font-weight:700;">${fmt(r.pending_qty || 0)}</td>
+            <td style="text-align:right;">₹${fmt(Math.round(r.pending_value || 0))}</td>
+            <td style="text-align:right;${ageCls}">${r.avg_age_days}d</td>
+            <td style="text-align:right;color:#10b981;">${r.bucket_0_30 || 0}</td>
+            <td style="text-align:right;color:#f59e0b;">${r.bucket_31_60 || 0}</td>
+            <td style="text-align:right;color:#f97316;">${r.bucket_61_90 || 0}</td>
+            <td style="text-align:right;color:#ef4444;font-weight:700;">${r.bucket_90plus || 0}</td>
+          </tr>`;
+        }).join('');
+      } else {
+        thead.innerHTML = '<tr><th>Material</th><th>Description</th><th>Brand</th><th>Customer</th><th>Pending Qty</th><th>Pending Value (INR)</th><th>Avg Age (days)</th><th>Bucket</th></tr>';
+        tbody.innerHTML = rows.map(r => {
+          const ageCls = r.avg_age_days > 90 ? 'color:#ef4444;font-weight:700;' : r.avg_age_days > 60 ? 'color:#f97316;font-weight:700;' : r.avg_age_days > 30 ? 'color:#f59e0b;' : 'color:#10b981;';
+          const bcls = r.bucket === '90+' ? 'CRITICAL' : r.bucket === '61-90' ? 'PARTIAL' : 'COVERED';
+          return `<tr>
+            <td style="font-family:monospace;">${r.material || '—'}</td>
+            <td>${r.material_desc || '—'}</td>
+            <td>${r.brand || '—'}</td>
+            <td>${r.customer || '—'}</td>
+            <td style="text-align:right;font-weight:700;">${fmt(r.pending_qty || 0)}</td>
+            <td style="text-align:right;">₹${fmt(Math.round(r.pending_value || 0))}</td>
+            <td style="text-align:right;${ageCls}">${r.avg_age_days}d</td>
+            <td><span class="po-badge ${bcls}">${r.bucket}</span></td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    /* ── InventIQ: Fill Days + Transfer Planner ───────────────── */
+    /* ── Fill Days ─────────────────────────────────────────── */
+    window.iqLoadFill = function () {
+      document.getElementById('fillTimeline').innerHTML = '<p style="color:#94a3b8;font-size:13px;">Loading…</p>';
+      fetch('/inventory/api/fill-days')
+        .then(r => r.json())
+        .then(d => renderFillTimeline(d.branches || d.data || []))
+        .catch(() => {
+          document.getElementById('fillTimeline').innerHTML = '<p style="color:#94a3b8;font-size:13px;">Unable to load fill days data.</p>';
+        });
+    };
+
+    function renderFillTimeline(branches) {
+      const el = document.getElementById('fillTimeline');
+      if (!branches.length) { el.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No fill days data available. Check JBL Tracker file path.</p>'; return; }
+      const validBranches = branches.filter(b => (b.po_so_days || 0) + (b.so_invoice_days || 0) + (b.invoice_delivery_days || 0) > 0);
+      const maxTotal = validBranches.length
+        ? Math.max(...validBranches.map(b => (b.po_so_days || 0) + (b.so_invoice_days || 0) + (b.invoice_delivery_days || 0)))
+        : 1;
+      el.innerHTML = branches.map(b => {
+        const po  = b.po_so_days || b.po_to_so || 0;
+        const so  = b.so_invoice_days || b.so_to_invoice || 0;
+        const inv = b.invoice_delivery_days || b.invoice_to_delivery || 0;
+        const total = po + so + inv;
+        const poPct  = total > 0 ? (po  / total * 100).toFixed(0) : 33;
+        const soPct  = total > 0 ? (so  / total * 100).toFixed(0) : 33;
+        const invPct = total > 0 ? (inv / total * 100).toFixed(0) : 34;
+        const name   = (b.branch || b.name || b.location || '—').slice(0, 22);
+        const scale  = maxTotal > 0 ? 0.45 + (total / maxTotal) * 0.55 : 0.5;
+        const hasData = po > 0 || so > 0 || inv > 0;
+        return `<div class="fill-branch-row">
+          <div class="fill-branch-name" title="${b.branch || b.name || ''}">${name}</div>
+          <div class="fill-bar" style="opacity:${hasData ? scale.toFixed(2) : '0.3'};">
+            ${hasData
+              ? `${po > 0 ? `<div class="fill-seg po"  style="width:${poPct}%;" title="PO→SO: ${po}d">${po}d</div>` : ''}
+                 ${so > 0 ? `<div class="fill-seg so"  style="width:${soPct}%;" title="SO→Invoice: ${so}d">${so}d</div>` : ''}
+                 ${inv > 0 ? `<div class="fill-seg inv" style="width:${invPct}%;" title="Invoice→Delivery: ${inv}d">${inv}d</div>` : ''}`
+              : `<div class="fill-seg" style="width:100%;background:rgba(255,255,255,0.08);color:#64748b;font-size:11px;justify-content:center;">No date data</div>`
+            }
+          </div>
+          <div class="fill-total-badge">${total > 0 ? total + 'd' : '—'}</div>
+        </div>`;
+      }).join('');
+    }
+
+    /* ── Transfer Planner ─────────────────────────────────── */
+    window.buildTransferPlan = function () {
+      const empty = document.getElementById('transferEmpty');
+      const grid  = document.getElementById('transferGrid');
+      if (!_allWOS.length) { empty.style.display = ''; grid.innerHTML = ''; return; }
+      empty.style.display = 'none';
+      const bySku = {};
+      _allWOS.forEach(r => {
+        const key = r.material || r.sku || '';
+        if (!bySku[key]) bySku[key] = [];
+        bySku[key].push(r);
+      });
+      const recs = [];
+      Object.entries(bySku).forEach(([mat, locs]) => {
+        if (locs.length < 2) return;
+        const excess = locs.filter(l => (l.wos_status || l.status) === 'EXCESS');
+        const low    = locs.filter(l => (l.wos_status || l.status) === 'LOW');
+        excess.forEach(from => {
+          low.forEach(to => {
+            const fromQty = from.pending_qty || from.stock_qty || 0;
+            const toQty   = to.pending_qty || to.stock_qty || 0;
+            const qty = Math.max(1, Math.floor(Math.min(fromQty * 0.4, toQty + 20)));
+            recs.push({ sku: mat, desc: from.material_desc || '', from: from.branch || from.location || 'HQ', to: to.branch || to.location || 'Branch', qty, fromWos: from.wos || 0, toWos: to.wos || 0 });
+          });
+        });
+      });
+      if (!recs.length) {
+        grid.innerHTML = '<p style="color:#94a3b8;font-size:13px;">No transfer opportunities found — all materials appear balanced across branches.</p>';
+        document.getElementById('transfer-note').textContent = '0 recommendations';
+        return;
+      }
+      document.getElementById('transfer-note').textContent = recs.length + ' recommendation' + (recs.length > 1 ? 's' : '');
+      grid.innerHTML = recs.map((r, i) => `
+        <div class="transfer-card" id="tc-${i}">
+          <div class="tc-sku">${r.sku} ${r.desc ? '<span style="font-weight:400;font-size:11px;color:#94a3b8;">— ' + r.desc + '</span>' : ''}</div>
+          <div class="tc-route">
+            <span style="color:#ef4444;"><i class="bi bi-geo-alt-fill"></i> ${r.from} <span style="font-size:10px;">(${r.fromWos}w EXCESS)</span></span>
+            <i class="bi bi-arrow-right" style="color:#64748b;"></i>
+            <span style="color:#10b981;"><i class="bi bi-geo-alt-fill"></i> ${r.to} <span style="font-size:10px;">(${r.toWos}w LOW)</span></span>
+          </div>
+          <div class="tc-qty">${r.qty.toLocaleString()} <span style="font-size:13px;font-weight:400;color:#94a3b8;">units suggested</span></div>
+          <div class="tc-actions">
+            <button class="inv-btn inv-btn-primary inv-btn-sm" onclick="approveTransfer(${i})">
+              <i class="bi bi-check-lg"></i> Approve
+            </button>
+            <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="dismissTransfer(${i})">
+              <i class="bi bi-x"></i> Dismiss
+            </button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.approveTransfer = function (i) {
+      const card = document.getElementById('tc-' + i);
+      if (!card) return;
+      card.classList.add('approved');
+      card.querySelector('.tc-actions').innerHTML = '<span style="color:#10b981;font-size:12px;"><i class="bi bi-check-circle-fill"></i> Approved</span>';
+    };
+
+    window.dismissTransfer = function (i) {
+      const card = document.getElementById('tc-' + i);
+      if (card) card.classList.add('dismissed');
+    };
+
+    /* ─────────────────────────────────────────────────────────── LIVESTOCK ─────────────────────────────────────────────────────────── */
+    let _lsAllStock = [], _lsBranchData = [];
+
+    window.lsTab = function (id, btn) {
+      document.querySelectorAll('.ls-sub').forEach(d => d.style.display = 'none');
+      document.querySelectorAll('#pane-livestock .inv-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('ls-' + id).style.display = '';
+      btn.classList.add('active');
+      if (id === 'branch' && !_lsBranchData.length) lsLoadBranch();
+    };
+
+    window.lsRefresh = function () {
+      fetch('/livestock/api/sap-refresh', { method: 'POST' })
+        .then(() => lsLoadStock())
+        .catch(() => lsLoadStock());
+    };
+
+    function lsLoadStock() {
+      fetch('/livestock/api/stock')
+        .then(r => r.json())
+        .then(d => {
+          _lsAllStock = d.stock || [];
+          _lsLoaded = true;
+          lsUpdateKPIs(_lsAllStock);
+          lsRenderBrand(_lsAllStock);
+          lsCheckAlerts(_lsAllStock);
+          ts();
+        }).catch(e => console.error('LS stock:', e));
+    }
+
+    function lsLoadBranch() {
+      fetch('/livestock/api/branch-stock')
+        .then(r => r.json())
+        .then(d => {
+          _lsBranchData = d.branches || [];
+          const tb = document.getElementById('lsBranchBody');
+          tb.innerHTML = _lsBranchData.map(r => `<tr>
+        <td>${r.name || r.branch || r.plant}</td>
+        <td style="font-family:monospace;">${r.plant || '—'}</td>
+        <td style="text-align:right;">${fmt(r.stock || r.stock_qty || 0)}</td>
+        <td style="text-align:right;">${fmt(r.transit || r.transit_qty || 0)}</td>
+        <td style="text-align:right;">${fmt(r.total || (r.stock || 0) + (r.transit || 0))}</td>
+        <td>${r.material_count || '—'}</td>
+      </tr>`).join('');
+          const totS = _lsBranchData.reduce((s, r) => s + (r.stock || r.stock_qty || 0), 0);
+          const totT = _lsBranchData.reduce((s, r) => s + (r.transit || r.transit_qty || 0), 0);
+          document.getElementById('lsBranchFoot').innerHTML = `<tr style="font-weight:800;background:rgba(0,153,187,.1);">
+        <td colspan="2">TOTAL</td>
+        <td style="text-align:right;">${fmt(Math.round(totS))}</td>
+        <td style="text-align:right;">${fmt(Math.round(totT))}</td>
+        <td style="text-align:right;">${fmt(Math.round(totS + totT))}</td>
+        <td>${_lsBranchData.length} branches</td>
+      </tr>`;
+        }).catch(e => console.error('LS branch:', e));
+    }
+
+    function lsUpdateKPIs(stock) {
+      document.getElementById('ls-kpi-total').textContent = stock.length;
+      document.getElementById('ls-kpi-low').textContent = stock.filter(s => s.status === 'LOW').length;
+      document.getElementById('ls-kpi-zero').textContent = stock.filter(s => s.qty === 0 || s.status === 'ZERO').length;
+      document.getElementById('ls-kpi-transit').textContent = stock.filter(s => (s.transit || 0) > 0).length;
+    }
+
+    function lsCheckAlerts(stock) {
+      const banner = document.getElementById('lsAlertBanner');
+      const msg    = document.getElementById('lsAlertMsg');
+      const critical = stock.filter(s => s.qty === 0 || s.status === 'ZERO' || s.status === 'CRITICAL');
+      const low      = stock.filter(s => s.status === 'LOW');
+      if (!critical.length && !low.length) { banner.style.display = 'none'; return; }
+      const parts = [];
+      if (critical.length) parts.push(`${critical.length} ZERO/CRITICAL item${critical.length > 1 ? 's' : ''}`);
+      if (low.length)      parts.push(`${low.length} LOW stock item${low.length > 1 ? 's' : ''}`);
+      msg.textContent = `⚠️ Stock Alert: ${parts.join(', ')} detected — action may be required.`;
+      banner.style.display = 'flex';
+      // Store for email send
+      banner._criticalItems = [...critical, ...low];
+    }
+
+    window.lsSendAlertEmail = function () {
+      const banner = document.getElementById('lsAlertBanner');
+      const btn    = document.getElementById('lsEmailBtn');
+      const items  = banner._criticalItems || [];
+      const lines  = items.map(s => `${s.brand || ''} ${s.model || s.sku || ''}: qty=${s.qty ?? 0}, status=${s.status || 'UNKNOWN'}`).join('\n');
+      const body = {
+        type: 'critical_stock',
+        recipients: [],
+        message: `LiveStock Critical/Low Alert (${new Date().toLocaleString()}):\n\n${lines || 'See attached stock data.'}`
+      };
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      fetch('/inventory/api/alerts/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (d.status === 'skipped') {
+            btn.textContent = 'SMTP not configured';
+          } else {
+            btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Sent!';
+            btn.style.background = '#16a34a';
+          }
+        })
+        .catch(() => { btn.textContent = 'Send failed'; })
+        .finally(() => { setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="bi bi-envelope-fill"></i> Send Email Alert'; btn.style.background = '#dc2626'; }, 4000); });
+    };
+
+    function lsRenderBrand(stock) {
+      const tb = document.getElementById('lsBrandBody');
+      if (!stock.length) { tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:20px;">No data. Click Refresh SAP.</td></tr>'; return; }
+      tb.innerHTML = stock.map(s => {
+        const total = (s.qty || 0) + (s.transit || 0);
+        const status = s.status || (s.qty === 0 ? 'ZERO' : s.qty < (s.threshold || 5) ? 'LOW' : 'OK');
+        const badge = status === 'OK' || status === 'COVERED' ? 'COVERED' : status === 'LOW' || status === 'PARTIAL' ? 'PARTIAL' : 'CRITICAL';
+        return `<tr>
+      <td>${s.brand || s.category || '—'}</td>
+      <td style="font-family:monospace;">${s.model || s.sku || '—'}</td>
+      <td style="text-align:right;">${fmt(s.qty || s.stock_qty || 0)}</td>
+      <td style="text-align:right;">${fmt(s.transit || 0)}</td>
+      <td style="text-align:right;font-weight:700;">${fmt(total)}</td>
+      <td style="text-align:right;">${s.threshold || 5}</td>
+      <td><span class="po-badge ${badge}">${status}</span></td>
+    </tr>`;
+      }).join('');
+    }
+
+    window.lsFilterBrand = function () {
+      const pgr      = document.getElementById('lsBrandFilter').value;
+      const q        = document.getElementById('lsSearch').value.toLowerCase();
+      const hideBoxd = document.getElementById('lsHideBoxd').checked;
+      let filtered = pgr ? _lsAllStock.filter(s => (s.pur_grp || s.pgr || '') === pgr) : _lsAllStock;
+      if (hideBoxd) filtered = filtered.filter(s => !String(s.model || s.sku || '').toUpperCase().includes('BOXD'));
+      if (q) filtered = filtered.filter(s =>
+        (s.model || s.sku || '').toLowerCase().includes(q) ||
+        (s.brand || s.category || '').toLowerCase().includes(q)
+      );
+      lsRenderBrand(filtered);
+    };
+
+    /* ── Auto-init: load AutoStock PO on page load ──────────────── */
+    (function init() {
+      loadPO();
+    })();
+
+  })(); // end IIFE
+</script>
+{% endblock %}

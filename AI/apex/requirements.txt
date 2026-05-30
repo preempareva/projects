@@ -1,0 +1,42 @@
+# ── Web framework ──────────────────────────────────────────────────────────────
+Flask
+flask-limiter
+
+# ── Database & cache ───────────────────────────────────────────────────────────
+duckdb
+redis
+
+# ── Data processing ────────────────────────────────────────────────────────────
+numpy
+pandas
+openpyxl
+python-docx
+
+# ── Machine learning ───────────────────────────────────────────────────────────
+scikit-learn
+statsmodels
+xgboost
+joblib
+scipy
+sentence-transformers
+
+# ── SAP HANA ───────────────────────────────────────────────────────────────────
+hdbcli
+
+# ── PDF / OCR ──────────────────────────────────────────────────────────────────
+pdfplumber
+PyPDF2
+pdf2image
+Pillow
+pytesseract
+
+# ── AI APIs ────────────────────────────────────────────────────────────────────
+groq
+requests
+
+# ── Environment & config ───────────────────────────────────────────────────────
+python-dotenv
+
+# ── Production server ──────────────────────────────────────────────────────────
+gunicorn
+gevent

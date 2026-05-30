@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex — Sign In</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8f7ff; min-height: 100vh; display: flex; }
+
+    .lx-brand {
+      flex: 1.1;
+      background: linear-gradient(145deg, #1e0a3c 0%, #3b0f6e 45%, #6c2bd9 100%);
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+      padding: 60px 56px; color: #fff;
+    }
+    .lx-brand::before {
+      content: ''; position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .lx-brand::after {
+      content: ''; position: absolute; width: 480px; height: 480px;
+      background: radial-gradient(circle, rgba(139,92,246,.35) 0%, transparent 70%);
+      top: -80px; right: -120px; pointer-events: none;
+    }
+    .lx-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 52px; position: relative; z-index: 1; }
+    .lx-logo-badge { width: 40px; height: 40px; background: rgba(255,255,255,.15); border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+    .lx-logo-text { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+    .lx-headline { font-size: clamp(28px, 3.5vw, 42px); font-weight: 800; line-height: 1.2; margin-bottom: 16px; position: relative; z-index: 1; }
+    .lx-tagline { font-size: 15px; color: rgba(255,255,255,.72); line-height: 1.6; max-width: 380px; margin-bottom: 52px; position: relative; z-index: 1; }
+    .lx-features { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 440px; position: relative; z-index: 1; }
+    .lx-feature { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 16px; display: flex; align-items: flex-start; gap: 12px; }
+    .lx-feature i { font-size: 20px; color: #a78bfa; flex-shrink: 0; margin-top: 2px; }
+    .lx-feature-text { font-size: 13px; color: rgba(255,255,255,.8); line-height: 1.5; }
+    .lx-feature-label { font-weight: 600; color: #fff; font-size: 13px; display: block; margin-bottom: 3px; }
+    .lx-brand-footer { position: absolute; bottom: 28px; left: 56px; font-size: 12px; color: rgba(255,255,255,.4); z-index: 1; }
+
+    .lx-form-panel { flex: 0.9; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 48px 40px; background: #fff; }
+    .lx-form-inner { width: 100%; max-width: 380px; }
+    .lx-rp-tag { font-size: 12px; font-weight: 600; color: #7c3aed; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+    .lx-form-title { font-size: 28px; font-weight: 800; color: #0f0f1a; margin-bottom: 6px; }
+    .lx-form-subtitle { font-size: 14px; color: #64748b; margin-bottom: 36px; }
+
+    .lx-field { margin-bottom: 18px; }
+    .lx-label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .lx-input { width: 100%; padding: 11px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 14px; color: #0f0f1a; outline: none; transition: border-color .15s, box-shadow .15s; background: #fafbfc; }
+    .lx-input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.12); background: #fff; }
+    .lx-input-wrap { position: relative; }
+    .lx-eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 16px; padding: 2px; }
+
+    .lx-btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .15s; }
+    .lx-btn-primary { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; }
+    .lx-btn-primary:hover { background: linear-gradient(135deg, #6d28d9, #5b21b6); transform: translateY(-1px); box-shadow: 0 4px 15px rgba(124,58,237,.35); }
+    .lx-btn-primary:disabled { opacity: .6; transform: none; cursor: not-allowed; }
+    .lx-btn-ghost { background: #f1f5f9; color: #475569; margin-top: 10px; }
+    .lx-btn-ghost:hover { background: #e2e8f0; }
+
+    .lx-alert { border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 18px; display: none; }
+    .lx-alert.show { display: block; }
+    .lx-alert-danger { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .lx-alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+
+    .lx-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; }
+    .lx-divider::before, .lx-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+    .lx-divider span { font-size: 12px; color: #94a3b8; }
+
+    .lx-link-row { text-align: center; margin-top: 14px; font-size: 13px; color: #64748b; }
+    .lx-link-row a { color: #7c3aed; font-weight: 600; text-decoration: none; }
+    .lx-link-row a:hover { text-decoration: underline; }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .lx-brand { flex: none; padding: 40px 28px 36px; }
+      .lx-features { display: none; }
+      .lx-tagline { margin-bottom: 0; }
+      .lx-form-panel { padding: 36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="lx-brand">
+  <div class="lx-logo">
+    <div class="lx-logo-badge">RP</div>
+    <span class="lx-logo-text">RP Tech India · Apex</span>
+  </div>
+  <h1 class="lx-headline">Business data,<br>crystal clear.</h1>
+  <p class="lx-tagline">Real-time SAP HANA intelligence, AI-powered insights, and workspace collaboration — all in one platform.</p>
+  <div class="lx-features">
+    <div class="lx-feature"><i class="bi bi-graph-up-arrow"></i><div class="lx-feature-text"><span class="lx-feature-label">Live Analytics</span>SAP HANA real-time data</div></div>
+    <div class="lx-feature"><i class="bi bi-chat-dots"></i><div class="lx-feature-text"><span class="lx-feature-label">AI Assistant</span>Natural language queries</div></div>
+    <div class="lx-feature"><i class="bi bi-layers"></i><div class="lx-feature-text"><span class="lx-feature-label">Inventory IQ</span>Smart stock management</div></div>
+    <div class="lx-feature"><i class="bi bi-shield-lock"></i><div class="lx-feature-text"><span class="lx-feature-label">Role-Based Access</span>Secure &amp; granular control</div></div>
+  </div>
+  <div class="lx-brand-footer">© 2025 RP Tech India Ltd. · Apex Intelligence Platform</div>
+</div>
+
+<div class="lx-form-panel">
+  <div class="lx-form-inner">
+    <div class="lx-rp-tag">Apex Platform</div>
+    <h2 class="lx-form-title">Welcome back</h2>
+    <p class="lx-form-subtitle">Sign in with your approved account credentials.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="lx-alert lx-alert-{{ 'danger' if cat == 'danger' else 'success' }} show">
+          <i class="bi bi-{{ 'exclamation-circle' if cat == 'danger' else 'check-circle' }}"></i> {{ msg }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/auth/login" id="loginForm">
+      <input type="hidden" name="login_type" value="password">
+      <div class="lx-field">
+        <label class="lx-label">Work Email</label>
+        <input class="lx-input" type="email" name="email" placeholder="name@rptechindia.com" required autocomplete="email">
+      </div>
+      <div class="lx-field">
+        <label class="lx-label">Password</label>
+        <div class="lx-input-wrap">
+          <input class="lx-input" type="password" id="pwField" name="password" placeholder="••••••••" required style="padding-right:42px;">
+          <button type="button" class="lx-eye-btn" onclick="togglePw()"><i class="bi bi-eye" id="eyeIcon"></i></button>
+        </div>
+      </div>
+      <button type="submit" class="lx-btn lx-btn-primary" id="signInBtn">
+        <i class="bi bi-box-arrow-in-right"></i> Sign In
+      </button>
+    </form>
+
+    <div class="lx-link-row" style="margin-top:20px;">
+      New to Apex? <a href="/auth/signup">Request Access</a>
+    </div>
+    <div class="lx-link-row">
+      Got an approval email? <a href="#" onclick="goSetPw()">Set your password</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePw() {
+    const f = document.getElementById('pwField'), i = document.getElementById('eyeIcon');
+    f.type = f.type === 'password' ? 'text' : 'password';
+    i.className = f.type === 'password' ? 'bi bi-eye' : 'bi bi-eye-slash';
+  }
+  function goSetPw() {
+    const t = prompt('Paste your approval token from the admin notification:');
+    if (t && t.trim()) window.location.href = '/auth/set-password/' + encodeURIComponent(t.trim());
+  }
+  document.getElementById('loginForm').addEventListener('submit', function() {
+    const btn = document.getElementById('signInBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Signing in…';
+  });
+</script>
+</body>
+</html>

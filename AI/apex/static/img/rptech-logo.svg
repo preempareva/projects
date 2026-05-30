@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" role="img" aria-labelledby="title desc">
+  <title id="title">RP Tech Logo</title>
+  <desc id="desc">Stylized RP Tech wordmark with magenta and purple ribbon accent.</desc>
+  <defs>
+    <linearGradient id="rpGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b12a8f" />
+      <stop offset="100%" stop-color="#92278f" />
+    </linearGradient>
+    <linearGradient id="ribbonGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6d2a84" />
+      <stop offset="100%" stop-color="#c1268f" />
+    </linearGradient>
+  </defs>
+
+  <g font-family="'Segoe UI', Arial, sans-serif" font-weight="700">
+    <text x="16" y="104" font-size="92" fill="url(#rpGradient)">RP</text>
+  </g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-weight="300">
+    <text x="156" y="104" font-size="92" fill="#7a7a7a">tech</text>
+  </g>
+
+  <path
+    d="M406 54 L492 54 L468 78 L406 54 Z"
+    fill="#5b2676"
+  />
+  <path
+    d="M420 94 C454 72, 481 68, 501 55 L495 94 C470 108, 444 120, 416 135 C420 117, 422 105, 420 94 Z"
+    fill="url(#ribbonGradient)"
+  />
+</svg>

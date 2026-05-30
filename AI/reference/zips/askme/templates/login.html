@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="center-box">
+    <div class="form-box login-box" style="margin: 18rem;">
+        <h3 class="text-center mb-4">🔐 Log in to AskMe</h3>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert alert-danger">{{ messages[0] }}</div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- OTP Login Form -->
+        <form method="POST" id="otp-form" class="d-flex flex-column align-items-center w-100">
+            <input type="hidden" name="login_type" value="user_otp" />
+            <input type="email" name="email" id="email" class="form-control mb-3 dark-input" placeholder="Email" required />
+
+            <!-- OTP input will be shown after sending email -->
+            <div id="otp-section" style="display: none; width: 100%;">
+                <input type="text" name="otp" id="otp" class="form-control mb-3 dark-input" placeholder="Enter OTP" required />
+            </div>
+
+            <!-- Buttons -->
+            <button type="button" class="btn btn-primary w-100" id="send-otp-btn">Send OTP</button>
+            <button type="submit" class="btn btn-success w-100 mt-2" id="verify-otp-btn" style="display: none;">Verify OTP</button>
+        </form>
+
+        <hr class="w-100 my-3" />
+
+        <!-- Guest Login Form -->
+        <form method="POST" class="d-flex flex-column align-items-center w-100">
+            <input type="hidden" name="login_type" value="guest" />
+            <button type="submit" class="btn btn-secondary w-100">Continue as Guest</button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById("send-otp-btn").addEventListener("click", async () => {
+    const email = document.getElementById("email").value.trim();
+    if (!email) return alert("Please enter your email.");
+
+    const response = await fetch("/send_otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+        document.getElementById("otp-section").style.display = "block";
+        document.getElementById("send-otp-btn").style.display = "none";
+        document.getElementById("verify-otp-btn").style.display = "block";
+    } else {
+        alert(result.message || "Failed to send OTP");
+    }
+});
+</script>
+{% endblock %}

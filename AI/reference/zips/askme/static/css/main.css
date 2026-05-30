@@ -1,0 +1,1547 @@
+/* ======================================= */
+/* 🚀 BASE & HTML/BODY STYLES */
+/* ======================================= */
+body,
+html {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  background-color: #ffffff; /* Light mode base background */
+  color: #000;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100%;
+}
+
+html, body {
+  height: 100%;
+  overflow-y: auto;
+}
+
+body {
+  zoom: 0.8;
+}
+
+body::-webkit-scrollbar {
+  width: 8px;
+}
+
+body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body::-webkit-scrollbar-thumb {
+  background-color: #444;
+  border-radius: 10px;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background-color: #666;
+}
+
+/* Base Dark Mode Variables/Styles */
+body.dark-mode,
+html.dark-mode {
+  background-color: #121212;
+  color: #f1f1f1;
+  min-height: 100%;
+}
+
+body.dark-mode #pageContent {
+  background-color: #121212;
+}
+
+/* ======================================= */
+/* 📦 CENTER BOX & FORM */
+/* ======================================= */
+.center-box {
+  /* Combination of both .center-box definitions for centering and layout */
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+  margin-top: 0;
+  background-color: inherit !important;
+  border: none !important;
+  color: #000;
+  transition: color 0.3s ease;
+  width: 100%; /* Added from the second definition */
+}
+body.dark-mode .center-box {
+  color: #f8f9fa;
+}
+.form-box {
+  background: #ffffff;
+  padding: 2rem;
+  border-radius: 1rem;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+body.dark-mode .form-box {
+  background: #1f1f1f;
+  color: #f1f1f1;
+}
+
+/* ======================================= */
+/* 💳 KPI CARDS */
+/* ======================================= */
+#cellsWrapper {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.kpi-card {
+  background-color: transparent;
+  color: #212529;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  min-width: 220px;
+  min-height: 130px;
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.kpi-card .kpi-value {
+  color: #0d6efd;
+}
+body.dark-mode .kpi-card {
+  background-color: #1f1f1f;
+  color: #f1f1f1;
+  border: 1px solid #444;
+}
+body.dark-mode .kpi-card .kpi-value {
+  color: #4dabf7;
+}
+
+/* ======================================= */
+/* 📊 RESULTS TABLE - General Styling */
+/* ======================================= */
+/* Table wrapper inside results-container */
+.results-container .table-wrapper {
+    max-height: 1111px;
+    overflow-x: auto;
+    overflow-y: auto;
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.results-container {
+  width: 100%;
+  margin-top: 5rem;
+  max-height: 121vh;
+  overflow-y: auto;
+  background-color: transparent;
+  transition: background-color 0.3s ease;
+}
+body.dark-mode .results-container {
+  background: #1f1f1f;
+  color: #f1f1f1;
+  border-color: #444; /* Added border-color from one dark mode block */
+}
+table {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.4rem 0.6rem;
+  vertical-align: middle;
+}
+body.dark-mode table,
+body.dark-mode .table-responsive,
+body.dark-mode td {
+  /* Use !important to override the existing table-wrapper styles in dark mode */
+  background-color: #2a2a2a !important;
+  color: #f1f1f1 !important;
+  border-color: #444 !important;
+}
+body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+  background-color: #292929 !important;
+}
+body.dark-mode .table-striped tbody tr:nth-of-type(even) {
+  background-color: #232323 !important;
+}
+
+/* ======================================= */
+/* 📰 GUEST OUTPUT & CHART */
+/* ======================================= */
+.guest-output {
+  font-size: 1.06rem;
+  line-height: 1.3;
+}
+#chartCanvas {
+  margin-top: 2rem;
+  max-height: 400px;
+  display: none;
+}
+
+/* ======================================= */
+/* ⚙️ MISC, TOGGLE & LOGIN */
+/* ======================================= */
+.toggle-container {
+  position: absolute;
+  top: 1rem;
+  right: 2rem;
+}
+.login-box {
+  max-width: 380px;
+}
+#loadingSpinner {
+  display: none;
+  margin-left: 1rem;
+}
+#errorMsg {
+  display: none;
+  color: #ff4d4f;
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* ======================================= */
+/* 💬 CHAT INPUT & ICONS */
+/* ======================================= */
+.chat-form {
+  position: relative;
+  width: 70%;
+  max-width: 900px;
+}
+.chat-input {
+  width: 100%;
+  padding: 18px 50px 18px 20px;
+  font-size: 1.3rem;
+  border-radius: 999px;
+  border: 1px solid #ccc !important;
+  caret-color: #000;
+  outline: none;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+body.dark-mode .chat-input {
+  background-color: #1e1e1e !important;
+  color: #f8f9fa !important;
+  caret-color: #f8f9fa;
+  border: none !important;
+}
+/* Shared Base for Both Icons */
+#micBtn,
+.input-icon {
+  font-size: 1.5rem;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: transform 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  background: none;
+  border: none;
+  outline: none;
+  line-height: 1;
+}
+/* Arrow Icon */
+.input-icon {
+  position: absolute;
+  top: 50%;
+  right: 21px;
+  transform: translateY(-50%);
+  color: #0d6efd;
+}
+.input-icon:hover {
+  transform: translateY(-50%) scale(1.2);
+  color: #0a58ca;
+}
+.input-icon:active,
+.input-icon.loading {
+  box-shadow: 0 0 8px 2px #0d6efd;
+  animation: pulseRing 1.2s infinite;
+}
+.input-icon.loading {
+  background-color: rgba(13, 110, 253, 0.1);
+}
+/* Mic Icon */
+#micBtn {
+  position: absolute;
+  right: 21px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #0d6efd;
+}
+#micBtn:hover {
+  transform: translateY(-50%) scale(1.2);
+  color: #0a58ca;
+}
+#micBtn:active,
+#micBtn.listening {
+  box-shadow: 0 0 8px 2px #0d6efd;
+  animation: pulseRing 1.2s infinite;
+}
+#micBtn.listening {
+  background-color: rgba(13, 110, 253, 0.1);
+}
+/* Icon Dark Mode */
+body.dark-mode .input-icon,
+body.dark-mode #micBtn {
+  color: #0d6efd;
+}
+body.dark-mode .input-icon:hover,
+body.dark-mode #micBtn:hover {
+  color: #0a58ca;
+}
+body.dark-mode .input-icon:active,
+body.dark-mode .input-icon.loading,
+body.dark-mode #micBtn:active,
+body.dark-mode #micBtn.listening {
+  box-shadow: 0 0 8px 2px #0d6efd;
+}
+/* Pulse Animation */
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 8px 2px rgba(13, 110, 253, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 12px 4px rgba(13, 110, 253, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 8px 2px rgba(13, 110, 253, 0.6);
+  }
+}
+
+/* ✅ Reusable base modal blur + position */
+.modal-dialog.modal-dialog-top-centered {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 1055;
+  width: auto;
+}
+
+.blur {
+  filter: blur(5px);
+  transition: filter 0.3s ease-in-out;
+}
+
+/* ✅ Dark mode for all modals */
+body.dark-mode .modal-content {
+  background: #1f1f1f;
+  color: #f1f1f1;
+}
+body.dark-mode .modal-header,
+body.dark-mode .modal-footer {
+  border-color: #444;
+}
+
+/* ======================================= */
+/* 🧾 USER DETAILS MODAL (Specific) */
+/* ======================================= */
+#userDetailsModal .modal-content {
+  border-radius: 12px;
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.25);
+}
+
+#userDetailsModal .modal-header {
+  padding: 0.6rem 1rem !important;
+  text-align: center;
+  justify-content: center;
+}
+
+#userDetailsModal .modal-title {
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-align: center;
+  width: 100%;
+}
+
+/* ✅ Keep table alignment normal (not centered) */
+#userDetailsTable td,
+#userDetailsTable th {
+  vertical-align: middle;
+  text-align: left;
+}
+
+/* Prevent overflow */
+#userDetailsModal .modal-body {
+  overflow-x: auto;
+  max-height: 70vh;
+}
+
+/* Wrap long text gracefully */
+#userDetailsTable td {
+  word-wrap: break-word;
+  word-break: break-word;
+  white-space: normal;
+  max-width: 400px;
+}
+
+/* ======================================= */
+/* 🧱 MAIN TABLE STYLE SHEET - FINAL FIXES */
+/* ======================================= */
+
+/* D2 Tables: Must keep flex properties for horizontal alignment (3 per row) */
+#d2TablesWrapper {
+    display: flex; /* <-- RESTORED for D2 horizontal layout */
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding: 1rem;
+    padding-bottom: 80px;
+    /* CRITICAL FIX: Prevent parent container from scrolling horizontally */
+    overflow-x: hidden; 
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* D1 Tables: Only structural properties here; D1 relies on .d1-tables-flex */
+#d1TablesWrapper,
+#d5TablesWrapper,
+#salesReportWrapper,
+#stockReportWrapper,
+#transitReportWrapper,
+#ageingVendorLPDWrapper,
+#ageingBranchWrapper,
+#vendorBacklogWrapper,
+#vendorTransitWrapper,
+#zsalesOrderReportWrapper,
+#opportunityAnalysisWrapper,
+#opportunityVsQuotationWrapper{
+    padding: 1rem;
+    padding-bottom: 80px;
+    overflow-x: hidden; 
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* NEW: The dynamic flex container for D1 tables (4 per row) */
+.d1-tables-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+/* Table wrapper box: The individual scrolling viewport for each table */
+.table-wrapper {
+    background-color: var(--table-bg, #fff);
+    border-radius: 0px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    /* Base width and flex properties */
+    flex: 0 0 auto;
+    width: 400px;
+    max-height: 400px;
+    box-sizing: border-box; 
+    /* CRITICAL: This enables the internal horizontal scrollbar */
+    overflow-x: auto; 
+    overflow-y: auto;
+}
+
+/* Table styling: ensures table is wide enough to scroll */
+.table-wrapper table {
+    /* CRITICAL FIX: Allows table content to stretch as needed */
+    width: max-content; 
+    min-width: 100%; /* Ensures it fills wrapper if content is small */
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--table-text, #333);
+}
+
+/* Table borders and cells */
+.table-wrapper td {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #dee2e6;
+    white-space: nowrap;
+}
+
+/* Zebra stripe and Hover effect (Retained) */
+.table-wrapper tbody tr:nth-child(even) {
+    background-color: var(--row-alt, #f9f9f9);
+}
+.table-wrapper tbody tr:hover {
+    background-color: var(--row-hover, #e9ecef);
+}
+
+.d1-tables-flex .table-wrapper { 
+    flex: 0 0 calc((100% - 3rem) / 4); 
+    width: auto; 
+}
+
+#d2TablesWrapper .table-wrapper {
+    flex: 0 0 calc(33.333% - 0.66rem);
+    width: auto;
+}
+
+/* Scrollbar customization (light mode) */
+.table-wrapper::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+}
+.table-wrapper::-webkit-scrollbar-thumb {
+    background-color: #ccc;
+    border-radius: 0px;
+}
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: #aaa;
+}
+
+@media (max-width: 1024px) {
+    .table-wrapper {
+        width: 48%;
+        max-height: 350px;
+    }
+}
+
+@media (max-width: 768px) {
+    .table-wrapper {
+        flex: 0 0 100% !important;
+        width: 498px !important; 
+        min-width: 498px !important; 
+        
+        max-width: 100% !important;
+        max-height: 300px !important;
+    }
+    
+    .table-wrapper table {
+        font-size: 0.85rem;
+    }
+  
+    .center-box,
+    #d1TablesWrapper, 
+    #d2TablesWrapper,
+    #d3PlanWrapper,
+    #d5TablesWrapper
+    #salesReportWrapper,
+    #stockReportWrapper,
+    #transitReportWrapper,
+    #ageingVendorLPDWrapper,
+    #ageingBranchWrapper,
+    #vendorBacklogWrapper,
+    #vendorTransitWrapper,
+    #zsalesOrderReportWrapper,
+    #opportunityAnalysisWrapper,
+    #opportunityVsQuotationWrapper
+    {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0.5rem !important; 
+        padding-bottom: 80px !important;
+    }
+}
+
+body.dark-mode {
+  --table-bg: #1e1e1e;
+  --table-text: #ddd;
+  --header-bg: #2a2a2a;
+  --header-text: #fff;
+  --row-alt: #252525;
+  --row-hover: #333;
+  --calendar-bg: #212529;
+  --calendar-text: #f8f9fa;
+}
+body.dark-mode ::-webkit-scrollbar {
+  width: 10px;
+  height: 8px;
+}
+body.dark-mode ::-webkit-scrollbar-track {
+  background: #1f1f1f;
+}
+body.dark-mode ::-webkit-scrollbar-thumb {
+  background-color: #444;
+  border-radius: 5px;
+}
+
+.table-wrapper::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.table-wrapper::-webkit-scrollbar-thumb {
+  background-color: #ccc;
+  border-radius: 0px;
+}
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: #aaa;
+}
+
+.calendar-section {
+    max-width: 700px;
+    margin: 2rem auto 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+.calendar-section h5 {
+    text-align: center;
+    margin-bottom: 1rem;
+    font-weight: 600;
+}
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+.calendar-cell {
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    background-color: var(--calendar-bg, #fff);
+    color: var(--calendar-text, #000);
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+.calendar-cell:hover {
+    background-color: transparent;
+    transform: scale(1.03);
+}
+.calendar-cell div:last-child {
+    color: #0d6efd;
+    font-size: 0.9rem;
+}
+body.dark-mode .calendar-cell {
+    border-color: #495057;
+}
+
+body.dark-mode .btn-primary {
+  background-color: #007bff;
+  border-color: #007bff;
+}
+body.dark-mode .btn-secondary {
+  background-color: #6c757d;
+  border-color: #6c757d;
+}
+body.dark-mode .btn-close {
+  filter: invert(1);
+  opacity: 0.8;
+}
+body.dark-mode .btn-close:hover {
+  opacity: 1;
+}
+body.dark-mode input,
+body.dark-mode .form-control,
+body.dark-mode .dark-input,
+body.dark-mode textarea,
+body.dark-mode select {
+  background-color: #2a2a2a;
+  color: #f1f1f1;
+  border-color: #444;
+  caret-color: #f1f1f1;
+}
+body.dark-mode input:focus,
+body.dark-mode .form-control:focus,
+body.dark-mode textarea:focus,
+body.dark-mode select:focus {
+  border-color: #007bff !important;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
+  outline: none !important;
+}
+body.dark-mode input::placeholder,
+body.dark-mode .form-control::placeholder,
+body.dark-mode textarea::placeholder {
+  color: #aaa !important;
+}
+body.dark-mode input:-webkit-autofill,
+body.dark-mode input:-webkit-autofill:hover,
+body.dark-mode input:-webkit-autofill:focus,
+body.dark-mode input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #2a2a2a inset !important;
+  -webkit-text-fill-color: #f1f1f1 !important;
+  caret-color: #f1f1f1 !important;
+  border-color: #007bff !important;
+  transition: background-color 9999s ease-in-out 0s !important;
+}
+body.dark-mode input:-webkit-autofill::first-line {
+  color: #f1f1f1 !important;
+}
+body.dark-mode input:-moz-autofill {
+  box-shadow: 0 0 0 1000px #2a2a2a inset !important;
+  color: #f1f1f1 !important;
+}
+body.dark-mode .form-label,
+body.dark-mode .form-check-label,
+body.dark-mode .input-group-text {
+  color: #f1f1f1;
+  background-color: transparent !important;
+  border-color: #444;
+}
+body.dark-mode .input-group-text {
+  border-right: 0;
+}
+body.dark-mode .dropdown-menu {
+  background-color: #2a2a2a;
+  color: #f1f1f1;
+  border-color: #444;
+}
+body.dark-mode .dropdown-item:hover {
+  background-color: #3a3a3a;
+  color: #fff;
+}
+body.dark-mode label[for="darkModeToggle"] {
+  background-color: transparent !important;
+}
+
+.export-btn {
+  background-color: #28a745 !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 4px;
+  padding: 4.3px 4.6px;
+  font-size: 0.76rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.25s ease;
+}
+
+.export-btn i {
+  font-size: 0.8rem;
+}
+
+.export-btn:hover {
+  background-color: #218838 !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+.chat-bubble { 
+  padding: 12px 16px; 
+  margin: 10px 0; 
+  border-radius: 16px; 
+  line-height: 1.5; 
+  word-wrap: break-word; 
+  white-space: pre-wrap; 
+  font-size: 21px; 
+} 
+
+.user-bubble { 
+  align-self: flex-end; 
+  background-color: transparent; 
+  color: #111; 
+  border: none; 
+  transition: background-color 0.3s ease, color 0.3s ease; 
+} 
+
+body.dark-mode .user-bubble { 
+  background-color: #2f2f2f; 
+  color: #eaeaea; 
+  border: 1px solid #3a3a3a; 
+} 
+
+.ai-bubble { 
+  align-self: flex-start; 
+  color: #111; 
+  background: none !important; 
+  border: none !important; 
+  padding-left: 12px;
+  transition: color 0.3s ease; 
+} 
+
+body.dark-mode .ai-bubble { 
+  color: #f1f1f1; 
+} 
+
+.chat-container { 
+  display: flex; 
+  flex-direction: column; 
+  flex-grow: 1; 
+  padding: 16px; 
+  background-color: inherit !important; 
+  transition: background-color 0.3s ease; 
+} 
+
+.chat-container { 
+  flex: 1; 
+  overflow-y: auto; 
+  -webkit-overflow-scrolling: touch; 
+}
+
+.scroll-hide::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-hide::-webkit-scrollbar-thumb {
+  background-color: rgba(120, 120, 120, 0.3);
+  border-radius: 4px;
+}
+
+.scroll-hide::-webkit-scrollbar {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.scroll-hide:hover::-webkit-scrollbar {
+  opacity: 1;
+}
+
+.chat-form {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 70%;
+  max-width: 900px;
+  padding: 12px;
+  background: transparent;
+  transition: background-color 0.3s ease;
+  z-index: 1050;
+}
+
+header.fixed-top {
+  background-color: inherit !important;
+}
+
+body.dark-mode header.fixed-top {
+  background-color: inherit !important;
+}
+
+/* ✅ Responsive gauge layout with dark-mode support */
+#d3PlanWrapper {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+
+#d3PlanWrapper .gauge-card {
+  flex: 1 1 calc(33.33% - 20px);
+  max-width: 300px; /* ✅ Wider to prevent overlap */
+  min-width: 220px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #fff;
+  color: #000;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+body.dark-mode #d3PlanWrapper .gauge-card {
+  background: #1f1f1f;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(255,255,255,0.05);
+}
+
+.gauge-header {
+  width: 100%;
+  color: #fff;
+  font-weight: bold;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.gauge-label {
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+/* ✅ Tablet */
+@media (max-width: 992px) {
+  #d3PlanWrapper .gauge-card {
+    flex: 1 1 calc(50% - 20px);
+    max-width: 280px;
+  }
+}
+
+/* ✅ Mobile - 2 gauges per row */
+@media (max-width: 600px) {
+  #d3PlanWrapper .gauge-card {
+    flex: 1 1 calc(50% - 20px);
+    max-width: 48%;
+  }
+}
+
+/* ----------- D4 DESKTOP LAYOUT ----------- */
+#d4Wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1rem;
+    padding-bottom: 80px;
+    margin: 0;
+}
+
+#d4Wrapper .d4-flex {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end !important;   /* ensure both align at top */
+    padding: 20px;
+    flex-wrap: nowrap; /* side-by-side always */
+}
+
+/* Chart takes 65% width */
+#d4Wrapper .d4-chart {
+    flex: 0 0 65%;
+    min-width: 0;
+    position: relative;
+    overflow-x: auto;
+    align-self: flex-end !important;  /* FIX floating-center issue */
+}
+
+/* TABLE takes 35% */
+#d4Wrapper .d4-table {
+    flex: 0 0 35%;
+    min-width: 350px;
+    align-self: flex-end !important; /* FIX alignment */
+}
+
+/* Scrollable table */
+#d4Wrapper .table-wrapper {
+    max-height: 450px;
+    overflow: auto;
+    width: 100% !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* ----------- CHART HEIGHT + CRISP CANVAS ----------- */
+#d4Wrapper .d4-chart canvas {
+    height: 480px !important;    /* Best height */
+    image-rendering: crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+    transform: translateZ(0);     /* Forces sharper text */
+}
+
+/* ----------- MOBILE LAYOUT ----------- */
+@media (max-width: 992px) {
+
+    #d4Wrapper .d4-flex {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        padding: 10px;
+    }
+
+    #d4Wrapper .d4-chart,
+    #d4Wrapper .d4-table {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        align-self: flex-end !important;
+    }
+
+    /* scrollable chart for narrow screens */
+    #d4Wrapper .d4-chart {
+        overflow-x: auto;
+    }
+
+    #d4Wrapper .d4-chart canvas {
+        min-width: 700px; 
+        height: 420px !important;
+    }
+
+    #d4Wrapper .table-wrapper {
+        max-height: 400px;
+    }
+}
+
+.left-btn {
+  left: 21px;
+  font-size: 26px;
+  color: #000 !important;
+  -webkit-text-stroke: 1px;
+}
+
+/* Dark mode override */
+.dark-mode .left-btn {
+  color: #f7f7f7 !important;
+  -webkit-text-stroke: 1px;
+}
+
+.chat-input.with-left {
+  padding-left: 62px !important;
+}
+
+/* ---- Base Layout ---- */
+#sourceSelectModal .modal-title {
+  font-weight: 600;
+  text-align: center;
+}
+
+#sourceSelectModal .list-group-item {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: 0.15s ease;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Hover */
+#sourceSelectModal .list-group-item:hover {
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
+  outline: none !important;
+}
+
+/* Active / Selected Item */
+#sourceSelectModal .list-group-item.active,
+#sourceSelectModal .list-group-item:active {
+  background-color: transparent !important;
+  color: inherit !important;
+  border-color: var(--bs-list-group-border-color) !important;
+}
+
+/* ---- Radio Button ---- */
+#sourceSelectModal input[type="radio"].form-check-input {
+  width: 18px;
+  height: 18px;
+}
+
+/* Restore default blue dot for checked radios in light mode */
+.form-check-input[type=radio]:checked {
+  --bs-form-check-bg-image: initial !important;
+}
+
+/* Fix checkbox rendering */
+#sourceSelectModal .form-check-input[type="checkbox"] {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  -moz-appearance: checkbox !important;
+}
+
+/* ---- Apply Button ---- */
+#applySourceSettings {
+  padding: 6px 22px;
+  font-size: 14px;
+  border-radius: 25px;
+  display: block;
+  margin: auto;
+}
+
+/* ---- Dark Mode ---- */
+body.dark-mode #sourceSelectModal .modal-content {
+  background: #1f1f1f;
+  color: #eaeaea;
+}
+
+body.dark-mode #sourceSelectModal .list-group-item {
+  background: #1e1e1e;
+  color: #e6e6e6;
+  border-color: #333;
+}
+
+body.dark-mode #sourceSelectModal .list-group-item:hover {
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25) !important;
+}
+
+/* Checkbox / Switch Dark Mode */
+body.dark-mode #sourceSelectModal .form-check-input {
+  background: #2c2c2c;
+}
+
+body.dark-mode #sourceSelectModal .form-check-input:checked {
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+/* Active / Selected Item - Dark Mode */
+body.dark-mode #sourceSelectModal .list-group-item.active,
+body.dark-mode #sourceSelectModal .list-group-item:active {
+  border-color: #333 !important; /* dark border color */
+}
+
+.menu-card {
+  width: 45%;
+  padding: 1rem;
+  border-radius: .5rem;
+
+  background-color: var(--bs-body-bg);     /* auto light/dark */
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
+}
+
+.menu-card table td {
+  cursor: pointer;
+}
+
+.menu-card table td:hover {
+  background-color: var(--bs-tertiary-bg);  /* auto light/dark hover */
+}
+
+/* ================= ROOT LAYOUT ================= */
+
+#appLayout {
+  display: flex;
+  height: auto;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* ================= SIDEBAR ================= */
+
+#sidePane {
+  width: 260px;
+  height: 125vh;
+  overflow: hidden;
+  background: var(--bs-body-bg);
+  border-right: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.25s ease;
+  z-index: 1030;
+}
+
+#sidePane.collapsed {
+  width: 60px;
+}
+
+/* ================= SIDEBAR HEADER ================= */
+
+.side-header {
+  display: flex;
+  padding: 10px 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ================= TOGGLE BUTTON ================= */
+
+#toggleSidebar {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: #333;              /* LIGHT MODE COLOR */
+}
+
+#toggleSidebar i {
+  color: inherit;           /* IMPORTANT: icon follows button color */
+}
+
+/* Hover feedback */
+#toggleSidebar:hover {
+  opacity: 0.8;
+}
+
+/* ================= SIDEBAR CONTENT ================= */
+
+.side-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+/* ================= MAIN CONTENT ================= */
+
+#mainContent {
+  flex: 1;
+  height: 125vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fdfdfd;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+/* ================= SIDEBAR LIST ================= */
+
+.side-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #888;
+  margin-bottom: 0.5rem;
+}
+
+.side-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.side-list li {
+  padding: 10px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.side-list li:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* ================= COLLAPSED STATE ================= */
+
+#sidePane.collapsed .side-title,
+#sidePane.collapsed .side-list li {
+  opacity: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ================= DARK MODE ================= */
+
+body.dark-mode #sidePane {
+  background: #1f1f1f !important;
+  border-color: #444 !important;
+}
+
+body.dark-mode #mainContent {
+  background: #121212;
+  color: #f1f1f1;
+}
+
+body.dark-mode .side-title {
+  color: #aaa;
+}
+
+body.dark-mode .side-list li:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* 🔥 DARK MODE TOGGLE FIX (THIS IS THE KEY PART) */
+
+body.dark-mode #toggleSidebar {
+  color: #f1f1f1;   /* ICON & BUTTON CHANGE AUTOMATICALLY */
+}
+
+/* ===== ROUND TOGGLE (MINIMAL) ===== */
+
+.theme-toggle input {
+  display: none;
+}
+
+.toggle-pill {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.toggle-pill i {
+  font-size: 16px;
+  color: #f59f00;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+/* dark mode */
+.theme-toggle input:checked + .toggle-pill {
+  background: #212529;
+}
+
+.theme-toggle input:checked + .toggle-pill i {
+  color: #4dabf7;
+  transform: rotate(180deg);
+}
+
+/* icon swap */
+.theme-toggle input:checked + .toggle-pill i::before {
+  content: "\f497"; /* moon-fill */
+  font-family: "bootstrap-icons";
+}
+
+/* ===== COLLAPSED SIDEBAR ICON LOGIC ===== */
+
+/* Expanded: show both */
+#sidePane .theme-toggle,
+#sidePane #toggleSidebar {
+  display: flex;
+}
+
+/* Collapsed: show ONLY dark mode */
+#sidePane.collapsed #toggleSidebar {
+  display: none;
+}
+
+#sidePane.collapsed .theme-toggle {
+  display: flex;
+}
+
+/* Collapsed + hover: show ONLY maximize icon */
+#sidePane.collapsed .side-header:hover .theme-toggle {
+  display: none;
+}
+
+#sidePane.collapsed .side-header:hover #toggleSidebar {
+  display: flex;
+}
+
+/* Center icon when collapsed */
+#sidePane.collapsed .side-header {
+  justify-content: center;
+}
+
+.theme-toggle,
+#toggleSidebar {
+  transition: opacity 0.2s ease;
+}
+
+/* MOBILE VIEW */
+@media (max-width: 768px) {
+  #sidePane {
+    position: fixed;      /* overlay content */
+    top: 0;
+    left: 0;
+    width: 0;             /* collapsed by default */
+    overflow: hidden;
+    flex-direction: column;
+    background: var(--bs-body-bg);
+    border-right: 1px solid #ddd;
+    transition: width 0.3s ease;
+    z-index: 1050;
+  }
+
+  /* Expanded overlay width */
+  #sidePane.expanded {
+    width: 260px;          /* full sidebar width */
+  }
+
+  /* Only show hamburger when collapsed */
+  #sidePane:not(.expanded) #toggleSidebar {
+    display: flex;
+    position: fixed;       /* float on top */
+    top: 10px;
+    left: 10px;
+    z-index: 1100;
+  }
+
+  /* Hide dark mode toggle when collapsed */
+  #sidePane:not(.expanded) .theme-toggle {
+    display: none;
+  }
+
+  /* Show dark mode toggle and sidebar icon when expanded */
+  #sidePane.expanded .theme-toggle {
+    display: flex;
+  }
+  #sidePane.expanded #toggleSidebar {
+    position: static;      /* inside sidebar */
+    z-index: auto;
+  }
+}
+
+/* ================= GUEST MODE SIDEBAR FIX ================= */
+body.guest-mode #sidePane {
+  width: 60px;                 /* reserve minimal space for toggle */
+  min-width: 0;
+  max-width: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;         /* center the toggle */
+  padding: 0;
+  background: transparent !important; /* no background for guest */
+  border-right: none !important;     /* remove tiny line */
+  overflow: visible;           /* show toggle properly */
+}
+
+/* Hide all sidebar content and toggle button */
+body.guest-mode #sidePane .side-content,
+body.guest-mode #toggleSidebar {
+  display: none !important;
+}
+
+/* Ensure the dark mode toggle is centered */
+body.guest-mode #sidePane .theme-toggle {
+  display: flex !important;
+  justify-content: center;
+}
+
+/* Make the dark mode toggle bigger for easier interaction */
+body.guest-mode #sidePane .theme-toggle input[type="checkbox"] + label {
+  font-size: 1.5rem;
+}
+
+/* ================= GUEST MODE DARK MODE FIX ================= */
+body.dark-mode.guest-mode #sidePane {
+  background: transparent !important;  /* no dark background for guest */
+  border-right: none !important;      /* remove border line in dark mode */
+}
+
+/* ===============================
+   Sidebar text & press fix
+   =============================== */
+
+.side-list li,
+.side-list li:visited,
+.side-list li:focus,
+.side-list li:active,
+.side-list li:focus-visible {
+  color: inherit !important;
+  background-color: transparent !important;
+  outline: none !important;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: transform 0.1s ease;
+}
+
+/* Press effect on click */
+.side-list li:active {
+  transform: scale(0.97);
+}
+
+/* Dark mode text protection */
+body.dark-mode .side-list li,
+body.dark-mode .side-list li:visited,
+body.dark-mode .side-list li:focus,
+body.dark-mode .side-list li:active {
+  color: #eaeaea !important;
+}
+
+/* ===== FROSTED FULL-BODY OVERLAY ===== */
+body.modal-open::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--loader-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1040;
+  pointer-events: none;
+  transition: opacity 0.3s ease, backdrop-filter 0.3s ease;
+}
+
+/* ===== NEUTRAL BOOTSTRAP BACKDROP ===== */
+.modal-backdrop.show {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+  z-index: 1045;
+  transition: opacity 0.3s ease; /* match overlay fade */
+}
+
+/* 🔹 Stop Button Pulse */
+#stopBtn.pulse-stop {
+  width: 40px;               /* adjust size if needed */
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #0d6efd;            /* icon color */
+  background-color: rgba(13, 110, 253, 0.1);
+  box-shadow: 0 0 8px 2px #0d6efd;
+  animation: pulseRing 1.2s infinite;
+}
+
+/* Optional: hover effect */
+#stopBtn.pulse-stop:hover {
+  box-shadow: 0 0 12px 4px #0d6efd;
+}
+
+/* =========================
+   PIXEL-PERFECT FLAME GLASS FADE
+========================= */
+
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 82px; /* Height of the blur area */
+  pointer-events: none;
+  z-index: 1049;
+
+  /* Glass blur */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  /* 🔥 Smooth Easing Mask - Applied directly to the pseudo-element */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.013) 8.1%,
+    rgba(0, 0, 0, 0.049) 15.5%,
+    rgba(0, 0, 0, 0.104) 22.5%,
+    rgba(0, 0, 0, 0.175) 29%,
+    rgba(0, 0, 0, 0.359) 45.3%,
+    rgba(0, 0, 0, 0.572) 61.9%,
+    rgba(0, 0, 0, 0.767) 77.5%,
+    rgba(0, 0, 0, 0.909) 90.7%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.013) 8.1%,
+    rgba(0, 0, 0, 0.049) 15.5%,
+    rgba(0, 0, 0, 0.104) 22.5%,
+    rgba(0, 0, 0, 0.175) 29%,
+    rgba(0, 0, 0, 0.359) 45.3%,
+    rgba(0, 0, 0, 0.572) 61.9%,
+    rgba(0, 0, 0, 0.767) 77.5%,
+    rgba(0, 0, 0, 0.909) 90.7%,
+    rgba(0, 0, 0, 1) 100%
+  );
+
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  /* Slightly stronger base tint to guarantee coverage */
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* 🌙 Dark mode adaptation */
+body.dark-mode::after {
+  background: rgba(18, 18, 18, 0.32);
+}
+
+/* ===== RESPONSIVE GAUGE FIX ===== */
+
+#d3PlanWrapper .gauge-card { flex-shrink: 0; }
+
+#d3PlanWrapper .gauge-card canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 1;
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  #d3PlanWrapper .gauge-card canvas { max-width: 90%; }
+}
+
+@media (max-width: 480px) {
+  #d3PlanWrapper .gauge-card {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 600px) {
+  #d3PlanWrapper .gauge-card { max-width: 380px; }
+}
+
+.table thead th {
+  background-color: #6c757d;
+  color: #ffffff;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 101;
+}
+
+body.dark-mode .table thead th {
+  background-color: #343a40;
+  color: #e5e7eb;
+}
+

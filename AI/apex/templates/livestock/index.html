@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+{% block title %}LiveStock MIS — APEX{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/inventory.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="workspace-shell">
+
+  {# ── Left sidebar ─────────────────────────────────────────────────── #}
+  <aside class="workspace-primary-nav">
+    <div class="workspace-nav-header">
+      <a class="workspace-home-link" href="{{ url_for('home.index') }}">
+        <i class="bi bi-arrow-left-short"></i> Back to Home
+      </a>
+    </div>
+    <div class="workspace-module-info">
+      <p class="workspace-nav-eyebrow">Inventory Intelligence</p>
+      <p class="workspace-module-info-desc">AutoStock &middot; InventIQ &middot; LiveStock &mdash; unified stock management.</p>
+    </div>
+    <div class="workspace-module-links">
+      {% set _icons = {'sales': 'bi-graph-up-arrow', 'projects': 'bi-kanban', 'sap_reports': 'bi-file-earmark-bar-graph'} %}
+      {% for item in module_manifests %}
+      <a class="workspace-module-link" href="{{ item.workspace_path }}">
+        <span class="workspace-module-link-icon"><i class="bi {{ _icons.get(item.name, 'bi-grid') }}"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.description or '' }}</small>
+        </span>
+      </a>
+      {% endfor %}
+      <a class="workspace-module-link tk-nav-service" href="{{ url_for('tickets.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-headset"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Service Tickets</strong>
+          <small>Raise, track &amp; resolve cases</small>
+        </span>
+      </a>
+      <a class="workspace-module-link is-active tk-nav-inventory" href="{{ url_for('inventory.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-grid-3x3-gap-fill"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Inventory Hub</strong>
+          <small>AutoStock &middot; InventIQ &middot; LiveStock</small>
+        </span>
+      </a>
+      <a class="workspace-module-link tk-nav-pdf" href="{{ url_for('pdf_extractor.index') }}">
+        <span class="workspace-module-link-icon"><i class="bi bi-file-earmark-pdf"></i></span>
+        <span class="workspace-module-link-copy">
+          <strong>Invoice Extractor</strong>
+          <small>AI-powered PDF invoice parsing</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  {# ── Main content ──────────────────────────────────────────────────── #}
+  <section class="workspace-main">
+  <div class="inv-page" style="padding-top:0;min-height:unset;background:transparent;">
+
+  <!-- App Header -->
+  <div class="inv-app-header">
+    <div>
+      <div class="inv-app-eyebrow">Inventory Intelligence</div>
+      <h1 class="inv-app-title">LiveStock MIS</h1>
+      <p class="inv-app-subtitle">Real-time brand / model stock monitor &amp; dispatch tracker</p>
+    </div>
+    <div class="inv-app-actions">
+      <span id="liveBadge" class="inv-sap-badge">
+        <span class="dot"></span>LIVE
+      </span>
+      <span class="inv-sync-ts" id="syncTs"><i class="bi bi-clock"></i> —</span>
+      <button class="inv-btn inv-btn-primary" onclick="lsRefreshSAP()" id="sapBtn">
+        <i class="bi bi-cloud-download"></i> Refresh from SAP
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Grid -->
+  <div class="inv-kpi-grid">
+    <div class="inv-kpi blue">
+      <div class="inv-kpi-eyebrow">Total Models <i class="bi bi-grid"></i></div>
+      <div class="inv-kpi-value blue" id="kpiTotal">—</div>
+      <div class="inv-kpi-sub">Tracked SKUs</div>
+    </div>
+    <div class="inv-kpi amber">
+      <div class="inv-kpi-eyebrow">Low Stock <i class="bi bi-exclamation-triangle"></i></div>
+      <div class="inv-kpi-value amber" id="kpiLow">—</div>
+      <div class="inv-kpi-sub">Below threshold</div>
+    </div>
+    <div class="inv-kpi red">
+      <div class="inv-kpi-eyebrow">Zero Stock <i class="bi bi-x-circle"></i></div>
+      <div class="inv-kpi-value red" id="kpiZero">—</div>
+      <div class="inv-kpi-sub">Immediate action needed</div>
+    </div>
+    <div class="inv-kpi purple">
+      <div class="inv-kpi-eyebrow">Dispatches Today <i class="bi bi-truck"></i></div>
+      <div class="inv-kpi-value purple" id="kpiDispatches">—</div>
+      <div class="inv-kpi-sub">From dispatch log</div>
+    </div>
+  </div>
+
+  <!-- View Tabs -->
+  <div class="inv-tab-nav" style="margin-bottom:24px;">
+    <button class="inv-tab-btn active" id="tab-stock" onclick="lsTabSwitch('stock',this)"><i class="bi bi-boxes"></i> Brand / Model</button>
+    <button class="inv-tab-btn" id="tab-branch" onclick="lsTabSwitch('branch',this)"><i class="bi bi-building"></i> Branch Stock</button>
+  </div>
+
+  <!-- Panel: Brand/Model View -->
+  <div id="panel-stock">
+
+  <!-- Filters row -->
+  <div class="inv-filter-bar">
+    <select id="filterBrand"  class="inv-select" onchange="lsFilter()"><option value="">All Brands</option></select>
+    <select id="filterStatus" class="inv-select" onchange="lsFilter()">
+      <option value="">All Statuses</option>
+      <option value="zero">Zero</option>
+      <option value="low">Low</option>
+      <option value="ok">OK</option>
+    </select>
+    <input type="text" id="filterSearch" class="inv-search-input" placeholder="Search brand, model, category…" oninput="lsFilter()" />
+    <button class="inv-btn inv-btn-primary" data-bs-toggle="modal" data-bs-target="#addStockModal" style="margin-left:auto;">
+      <i class="bi bi-plus-lg"></i> Add / Update Stock
+    </button>
+  </div>
+
+  <!-- Main 2-column layout -->
+  <div class="row g-3">
+    <!-- Left: Stock Table (65%) -->
+    <div class="col-lg-8">
+      <div class="inv-card">
+        <div class="inv-card-header">
+          <div class="inv-card-title">Brand / Model Stock Registry</div>
+          <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="lsLoad()">
+            <i class="bi bi-arrow-clockwise"></i> Reload
+          </button>
+        </div>
+        <div class="inv-table" id="stockTableContainer">
+          <div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading stock data…</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Feeds (35%) -->
+    <div class="col-lg-4">
+      <!-- Donut -->
+      <div class="inv-card" style="margin-bottom:16px;">
+        <div class="inv-card-header">
+          <div class="inv-card-title">Stock Health</div>
+          <div class="inv-card-meta" id="donutMeta">—</div>
+        </div>
+        <div class="inv-donut-wrap"><canvas id="healthDonut"></canvas></div>
+        <div id="donutLegend"></div>
+      </div>
+
+      <!-- Dispatch Feed -->
+      <div class="inv-card" style="margin-bottom:16px;">
+        <div class="inv-card-header">
+          <div class="inv-card-title">Recent Dispatches</div>
+          <span class="inv-card-meta" id="dispatchMeta">—</span>
+        </div>
+        <div class="inv-feed inv-feed-scroll" id="dispatchFeed">
+          <div class="inv-empty"><i class="bi bi-truck"></i><p>No dispatches yet</p></div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="inv-card">
+        <div class="inv-card-header">
+          <div class="inv-card-title">Active Alerts</div>
+          <span class="inv-card-meta" id="alertMeta">—</span>
+        </div>
+        <div id="alertLog">
+          <div class="inv-empty"><i class="bi bi-shield-check"></i><p>No active alerts</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /panel-stock -->
+
+  <!-- Panel: Branch Stock (plant-wise) -->
+  <div id="panel-branch" style="display:none;">
+
+    <!-- Branch KPI summary -->
+    <div class="inv-kpi-grid" id="branchKpiGrid">
+      <div class="inv-kpi blue">
+        <div class="inv-kpi-eyebrow">Branches <i class="bi bi-building"></i></div>
+        <div class="inv-kpi-value blue" id="bkpiBranches">—</div>
+        <div class="inv-kpi-sub">Active plants</div>
+      </div>
+      <div class="inv-kpi green">
+        <div class="inv-kpi-eyebrow">Total Stock <i class="bi bi-boxes"></i></div>
+        <div class="inv-kpi-value green" id="bkpiStock">—</div>
+        <div class="inv-kpi-sub">Units in warehouse</div>
+      </div>
+      <div class="inv-kpi blue">
+        <div class="inv-kpi-eyebrow">In-Transit <i class="bi bi-truck"></i></div>
+        <div class="inv-kpi-value blue" id="bkpiTransit">—</div>
+        <div class="inv-kpi-sub">Units in movement</div>
+      </div>
+      <div class="inv-kpi purple">
+        <div class="inv-kpi-eyebrow">Total Available <i class="bi bi-check2-all"></i></div>
+        <div class="inv-kpi-value purple" id="bkpiTotal">—</div>
+        <div class="inv-kpi-sub">Stock + In-Transit</div>
+      </div>
+    </div>
+
+    <!-- Branch filter + source badge -->
+    <div class="inv-filter-bar">
+      <input type="text" id="branchSearch" class="inv-search-input" placeholder="Search branch…" oninput="bsFilter()" style="margin-left:0;" />
+      <span class="inv-sap-badge sim" id="branchSourceBadge" style="margin-left:auto;">
+        <span class="dot"></span><span id="branchSourceText">SIM</span>
+      </span>
+      <button class="inv-btn inv-btn-ghost inv-btn-sm" onclick="bsLoad()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+
+    <!-- Branch table -->
+    <div class="inv-card">
+      <div class="inv-card-header">
+        <div class="inv-card-title">Branch-wise Stock &amp; In-Transit</div>
+        <span class="inv-card-meta" id="branchTableMeta">—</span>
+      </div>
+      <div class="inv-table" id="branchTableContainer">
+        <div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading branch data…</p></div>
+      </div>
+    </div>
+
+  </div><!-- /panel-branch -->
+
+</div>
+  </section>
+</div>
+
+<!-- Add Stock Modal -->
+<div class="modal fade inv-modal" id="addStockModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add / Update Stock</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="inv-label">Brand</label>
+            <input type="text" id="newBrand" class="inv-input" placeholder="e.g. Philips" />
+          </div>
+          <div class="col-6">
+            <label class="inv-label">Model</label>
+            <input type="text" id="newModel" class="inv-input" placeholder="e.g. PL-100" />
+          </div>
+          <div class="col-6">
+            <label class="inv-label">Category</label>
+            <input type="text" id="newCategory" class="inv-input" placeholder="e.g. Networking" />
+          </div>
+          <div class="col-3">
+            <label class="inv-label">Qty</label>
+            <input type="number" id="newQty" class="inv-input" min="0" value="0" />
+          </div>
+          <div class="col-3">
+            <label class="inv-label">Threshold</label>
+            <input type="number" id="newThreshold" class="inv-input" min="0" value="10" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="inv-btn inv-btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="inv-btn inv-btn-primary" onclick="lsSubmitStock()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+let _allStock = [], _donut = null, _autoRefreshed = false;
+
+/* ── Chart.js safety wrapper ───────────────────────────────────── */
+function whenChart(fn) {
+  if (typeof Chart !== 'undefined') { fn(); return; }
+  const t = setInterval(() => { if (typeof Chart !== 'undefined') { clearInterval(t); fn(); } }, 40);
+}
+
+/* ── Donut Chart ────────────────────────────────────────────────── */
+function drawDonut(zero, low, ok) {
+  whenChart(() => {
+    const ctx = document.getElementById('healthDonut').getContext('2d');
+    const total = zero + low + ok || 1;
+    if (_donut) _donut.destroy();
+    _donut = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Zero','Low','OK'],
+        datasets: [{ data:[zero,low,ok], backgroundColor:['#ef4444','#f59e0b','#10b981'], borderWidth:0, hoverOffset:6 }]
+      },
+      options: {
+        cutout: '70%',
+        plugins: {
+          legend: {display:false},
+          tooltip: { callbacks:{ label: c => ` ${c.label}: ${c.raw} (${Math.round(c.raw/total*100)}%)` } }
+        }
+      }
+    });
+    document.getElementById('donutMeta').textContent = `${total} models`;
+    const dark = document.body.classList.contains('dark-mode');
+    const muted  = dark ? '#bbc9cf' : '#64748b';
+    const strong = dark ? '#e1e2ec' : '#1e293b';
+    const leg = document.getElementById('donutLegend');
+    const items = [['Zero','#ef4444',zero],['Low','#f59e0b',low],['OK','#10b981',ok]];
+    leg.innerHTML = items.map(([l,c,v]) =>
+      `<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-bottom:4px;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${c};flex-shrink:0;"></span>
+        <span style="color:${muted};">${l}</span>
+        <span style="margin-left:auto;font-family:'Space Grotesk',sans-serif;font-weight:700;color:${strong};">${v}</span>
+      </div>`
+    ).join('');
+  });
+}
+
+/* ── KPIs ───────────────────────────────────────────────────────── */
+function renderKPIs(stock, dispatches) {
+  const zero = stock.filter(s => (parseFloat(s.qty)||0) === 0).length;
+  const low  = stock.filter(s => { const q=parseFloat(s.qty)||0, t=parseFloat(s.threshold)||10; return q>0 && q<=t; }).length;
+  document.getElementById('kpiTotal').textContent     = stock.length;
+  document.getElementById('kpiLow').textContent       = low;
+  document.getElementById('kpiZero').textContent      = zero;
+  document.getElementById('kpiDispatches').textContent= (dispatches||[]).length;
+  drawDonut(zero, low, stock.filter(s => { const q=parseFloat(s.qty)||0, t=parseFloat(s.threshold)||10; return q>0 && q>t; }).length);
+}
+
+/* ── Stock Table ────────────────────────────────────────────────── */
+function renderTable(rows) {
+  const el = document.getElementById('stockTableContainer');
+  if (!rows.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No stock items match filter</p></div>';
+    return;
+  }
+  // Populate brand filter
+  const brands = [...new Set(_allStock.map(s=>s.brand))].sort();
+  const sel = document.getElementById('filterBrand');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Brands</option>' + brands.map(b=>`<option${b===cur?' selected':''}>${b}</option>`).join('');
+
+  el.innerHTML = `<table><thead><tr>
+    <th>Brand</th><th>Model</th><th>Category</th>
+    <th>Stock</th><th>Transit</th><th>Threshold</th><th>Status</th><th>Updated</th>
+  </tr></thead><tbody>${rows.map(s => {
+    const total = (s.qty||0) + (s.transit_qty||0);
+    const statusCls = total === 0 ? 'zero' : total <= s.threshold ? 'low' : 'ok';
+    const qtyColor  = total === 0 ? 'var(--inv-red)' : total <= s.threshold ? 'var(--inv-amber)' : 'var(--inv-green)';
+    return `<tr>
+      <td><span class="inv-brand-pill">${s.brand}</span></td>
+      <td style="font-weight:600;">${s.model}</td>
+      <td class="dim">${s.category}</td>
+      <td style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:800;color:${qtyColor};letter-spacing:-1px;">${s.qty}</td>
+      <td style="font-family:'Space Grotesk',sans-serif;font-size:18px;color:var(--inv-primary);">${s.transit_qty||0}</td>
+      <td class="dim" style="font-size:12px;">${s.threshold}</td>
+      <td><span class="inv-tag ${statusCls}">${statusCls.toUpperCase()}</span></td>
+      <td class="dim" style="font-size:11px;">${s.updated_at ? s.updated_at : '—'}</td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+/* ── Dispatch Feed ──────────────────────────────────────────────── */
+function renderDispatchFeed(log) {
+  const el = document.getElementById('dispatchFeed');
+  const cnt = document.getElementById('dispatchMeta');
+  if (!log || !log.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-truck"></i><p>No dispatches recorded</p></div>';
+    cnt.textContent = '0 dispatches';
+    return;
+  }
+  cnt.textContent = `${log.length} dispatch${log.length!==1?'es':''}`;
+  const chipClass = s => s==='TRANSIT'?'transit': s==='DELIVERED'?'delivered':'pending';
+  el.innerHTML = log.slice(0,15).map(d => `
+    <div class="inv-feed-item">
+      <div class="inv-feed-dot" style="background:${d.status==='DELIVERED'?'#10b981':d.status==='TRANSIT'?'#00d4ff':'#f59e0b'};"></div>
+      <div class="inv-feed-body">
+        <div class="inv-feed-label">${d.brand} — ${d.model} <span class="inv-feed-chip ${chipClass(d.status)}">${d.status||'PENDING'}</span></div>
+        <div class="inv-feed-meta">Qty: ${d.qty} &nbsp;·&nbsp; ${d.location}</div>
+      </div>
+      <div class="inv-feed-time">${d.timestamp ? new Date(d.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</div>
+    </div>`).join('');
+}
+
+/* ── Alerts ─────────────────────────────────────────────────────── */
+function renderAlerts(alerts) {
+  const el = document.getElementById('alertLog');
+  const cnt = document.getElementById('alertMeta');
+  if (!alerts || !alerts.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-shield-check"></i><p>No active alerts</p></div>';
+    cnt.textContent = '0 alerts';
+    return;
+  }
+  cnt.textContent = `${alerts.length} alert${alerts.length!==1?'s':''}`;
+  el.innerHTML = alerts.slice(0,8).map(a => `
+    <div class="inv-alert-banner ${a.severity==='CRITICAL'?'critical':'warning'}">
+      <i class="bi bi-${a.severity==='CRITICAL'?'exclamation-octagon':'exclamation-triangle'} inv-alert-icon"></i>
+      <div class="inv-alert-body"><strong>${a.entity}</strong> — ${a.message}</div>
+    </div>`).join('');
+}
+
+/* ── Filter ─────────────────────────────────────────────────────── */
+window.lsFilter = function() {
+  const brand  = document.getElementById('filterBrand').value.toLowerCase();
+  const status = document.getElementById('filterStatus').value.toLowerCase();
+  const search = document.getElementById('filterSearch').value.toLowerCase();
+  const filtered = _allStock.filter(s => {
+    if (brand  && s.brand.toLowerCase()    !== brand)  return false;
+    if (status) { const q=parseFloat(s.qty)||0, t=parseFloat(s.threshold)||10; const st=q===0?'zero':q<=t?'low':'ok'; if (st!==status) return false; }
+    if (search && !(
+      s.brand.toLowerCase().includes(search) ||
+      s.model.toLowerCase().includes(search) ||
+      (s.category||'').toLowerCase().includes(search)
+    )) return false;
+    return true;
+  });
+  renderTable(filtered);
+};
+
+/* ── Load ─────────────────────────────────────────────────────── */
+window.lsLoad = function() {
+  fetch('/livestock/api/stock')
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) throw new Error(data.error);
+      _allStock = data.stock || [];
+      if (_allStock.length === 0 && !_autoRefreshed) {
+        _autoRefreshed = true;
+        lsRefreshSAP();
+        return;
+      }
+      renderKPIs(_allStock, data.dispatch_log);
+      renderTable(_allStock);
+      renderDispatchFeed(data.dispatch_log || []);
+      renderAlerts(data.alerts?.data || []);
+      document.getElementById('syncTs').innerHTML =
+        `<i class="bi bi-clock"></i> ${new Date().toLocaleTimeString()}`;
+    })
+    .catch(err => {
+      document.getElementById('stockTableContainer').innerHTML =
+        `<div class="inv-empty"><i class="bi bi-wifi-off"></i><p>${err.message}</p></div>`;
+    });
+};
+
+/* ── SAP Refresh ────────────────────────────────────────────────── */
+window.lsRefreshSAP = function() {
+  const btn = document.getElementById('sapBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Refreshing…';
+  fetch('/livestock/api/sap-refresh', { method:'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.synced > 0) {
+        lsLoad();
+      } else {
+        alert(data.message || 'Nothing updated');
+      }
+    })
+    .catch(e => alert('SAP refresh error: ' + e.message))
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-download"></i> Refresh from SAP';
+    });
+};
+
+/* ── Add Stock ──────────────────────────────────────────────────── */
+window.lsSubmitStock = function() {
+  const body = {
+    brand:     document.getElementById('newBrand').value.trim(),
+    model:     document.getElementById('newModel').value.trim(),
+    category:  document.getElementById('newCategory').value.trim(),
+    qty:       parseFloat(document.getElementById('newQty').value) || 0,
+    threshold: parseFloat(document.getElementById('newThreshold').value) || 10,
+  };
+  if (!body.brand || !body.model) { alert('Brand and Model are required'); return; }
+  fetch('/livestock/api/stock/upsert', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.error) throw new Error(res.error);
+    bootstrap.Modal.getInstance(document.getElementById('addStockModal')).hide();
+    lsLoad();
+  })
+  .catch(e => alert('Error: '+e.message));
+};
+
+/* ── Tab Switch ─────────────────────────────────────────────── */
+window.lsTabSwitch = function(tab, btn) {
+  document.querySelectorAll('.inv-tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-stock').style.display  = tab === 'stock'  ? '' : 'none';
+  document.getElementById('panel-branch').style.display = tab === 'branch' ? '' : 'none';
+  if (tab === 'branch') bsLoad();
+};
+
+/* ── Branch Stock ──────────────────────────────────────────── */
+let _allBranches = [];
+
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+
+function renderBranchTable(rows) {
+  const el = document.getElementById('branchTableContainer');
+  if (!rows.length) {
+    el.innerHTML = '<div class="inv-empty"><i class="bi bi-inbox"></i><p>No branch data available</p></div>';
+    return;
+  }
+  document.getElementById('branchTableMeta').textContent = rows.length + ' branch' + (rows.length !== 1 ? 'es' : '');
+  el.innerHTML = `<table><thead><tr>
+    <th>Branch</th><th>Plant</th><th style="text-align:right;">Stock</th>
+    <th style="text-align:right;">In-Transit</th><th style="text-align:right;">Total</th><th>Share</th>
+  </tr></thead><tbody>${rows.map(b => {
+    const grandTotal = _allBranches.reduce((s, x) => s + x.total, 0) || 1;
+    const pct = Math.round(b.total / grandTotal * 100);
+    const barCls = b.total === 0 ? 'red' : pct > 20 ? 'green' : 'amber';
+    return `<tr>
+      <td><strong>${b.branch}</strong></td>
+      <td class="dim" style="font-size:11px;">${b.plant}</td>
+      <td style="text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--inv-green);">${fmt(b.stock)}</td>
+      <td style="text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--inv-primary);">${fmt(b.transit)}</td>
+      <td style="text-align:right;font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:800;color:var(--inv-purple);">${fmt(b.total)}</td>
+      <td style="min-width:90px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="inv-progress-bar" style="flex:1;">
+            <div class="inv-progress-fill ${barCls}" style="width:${pct}%;"></div>
+          </div>
+          <span style="font-size:11px;color:var(--inv-on-v);width:28px;text-align:right;">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+window.bsFilter = function() {
+  const q = (document.getElementById('branchSearch').value || '').toLowerCase();
+  renderBranchTable(q ? _allBranches.filter(b => b.branch.toLowerCase().includes(q) || b.plant.includes(q)) : _allBranches);
+};
+
+window.bsLoad = function() {
+  document.getElementById('branchTableContainer').innerHTML =
+    '<div class="inv-empty"><i class="bi bi-arrow-repeat"></i><p>Loading…</p></div>';
+  fetch('/livestock/api/branch-stock')
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) throw new Error(data.error);
+      _allBranches = data.branches || [];
+      const t = data.totals || {};
+      document.getElementById('bkpiBranches').textContent = _allBranches.length;
+      document.getElementById('bkpiStock').textContent    = fmt(t.stock   || 0);
+      document.getElementById('bkpiTransit').textContent  = fmt(t.transit || 0);
+      document.getElementById('bkpiTotal').textContent    = fmt(t.total   || 0);
+      const badge = document.getElementById('branchSourceBadge');
+      const txt   = document.getElementById('branchSourceText');
+      if (data.source === 'sap_live') {
+        badge.className = 'inv-sap-badge'; txt.textContent = 'LIVE';
+      } else {
+        badge.className = 'inv-sap-badge sim'; txt.textContent = 'SIM';
+      }
+      renderBranchTable(_allBranches);
+    })
+    .catch(err => {
+      document.getElementById('branchTableContainer').innerHTML =
+        `<div class="inv-empty"><i class="bi bi-wifi-off"></i><p>${err.message}</p></div>`;
+    });
+};
+
+/* ── Auto-refresh every 30s ─────────────────────────────────── */
+lsLoad();
+setInterval(lsLoad, 30000);
+
+})();
+</script>
+{% endblock %}

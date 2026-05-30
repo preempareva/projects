@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Apex</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --surface: rgba(255,255,255,0.9);
+      --surface2: rgba(248,250,252,0.92);
+      --border: rgba(148,163,184,0.18);
+      --text: #0f172a;
+      --text2: #334155;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-bg: rgba(204,251,241,0.55);
+      --accent-border: rgba(13,148,136,0.24);
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warning: #d97706;
+      --info: #2563eb;
+      --radius: 22px;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f8f9fa;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body.dark-mode {
+      --bg: #121212;
+      --surface: rgba(15,23,42,0.92);
+      --surface2: rgba(30,41,59,0.9);
+      --border: rgba(148,163,184,0.14);
+      --text: #f8fafc;
+      --text2: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-bg: rgba(15,118,110,0.18);
+      --accent-border: rgba(45,212,191,0.22);
+      --danger: #ef4444;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --info: #60a5fa;
+      background: linear-gradient(180deg, rgba(15,23,42,0.98), rgba(17,24,39,0.98));
+      color: var(--text);
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: 280px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(248,250,252,0.96)),
+                  radial-gradient(circle at top left, rgba(20,184,166,0.08), transparent 32%);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+    }
+    body.dark-mode .sidebar {
+      background: rgba(15,23,42,0.94);
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-logo .icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, rgba(204,251,241,0.7), rgba(219,234,254,0.7));
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    body.dark-mode .sidebar-logo .icon {
+      background: rgba(15,118,110,0.25);
+    }
+    .sidebar-logo .wordmark {
+      font-size: 1.14rem; font-weight: 800; letter-spacing: 0.08em; color: var(--text);
+    }
+    .sidebar-logo .badge {
+      font-size: 0.72rem; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.12em;
+      background: var(--accent-bg); border: 1px solid var(--accent-border);
+      border-radius: 999px; padding: 2px 8px; margin-left: auto;
+    }
+
+    .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+
+    .nav-section-label {
+      font-size: 0.74rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.12em;
+      padding: 10px 10px 6px; margin-top: 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px; border-radius: 14px; cursor: pointer;
+      font-size: 0.92rem; font-weight: 600; color: var(--muted);
+      transition: all 0.15s; text-decoration: none; margin-bottom: 2px;
+    }
+    .nav-item:hover { background: rgba(148,163,184,0.08); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-bg); color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+    .nav-item i { font-size: 17px; }
+
+    .nav-badge {
+      margin-left: auto; background: var(--danger); color: #fff;
+      font-size: 10px; font-weight: 700; border-radius: 999px;
+      padding: 1px 7px; min-width: 18px; text-align: center;
+    }
+
+    .sidebar-footer { padding: 14px; border-top: 1px solid var(--border); }
+    .user-chip {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2); border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .user-avatar {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, rgba(204,251,241,0.8), rgba(219,234,254,0.8));
+      border: 1px solid var(--accent-border);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--accent); flex-shrink: 0;
+    }
+    body.dark-mode .user-avatar { background: rgba(15,118,110,0.2); }
+    .user-info .name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .user-info .role { font-size: 11px; color: var(--muted); }
+
+    .sidebar-btn {
+      width: 100%; padding: 9px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--text2); font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .sidebar-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
+
+    /* ── Main ── */
+    .main { margin-left: 280px; min-height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      background: rgba(255,255,255,0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px; display: flex; align-items: center; gap: 16px;
+      position: sticky; top: 0; z-index: 50;
+    }
+    body.dark-mode .topbar { background: rgba(15,23,42,0.94); }
+
+    .page-title { font-size: 1.12rem; font-weight: 700; color: var(--text); }
+    .page-sub { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
+    .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .topbar-btn {
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      transition: all 0.15s; border: none;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none;
+    }
+    body.dark-mode .btn-primary { background: #0d9488; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-ghost {
+      background: var(--surface2); color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
+
+    #adminDarkToggle { padding: 8px 10px; font-size: 1rem; }
+
+    .content { padding: 28px 32px; flex: 1; max-width: 1200px; }
+
+    /* ── Stat cards ── */
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      padding: 18px 20px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface);
+      transition: transform 0.15s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card .label {
+      font-size: 0.78rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+    }
+    .stat-card .value { font-size: 1.6rem; font-weight: 800; color: var(--text); line-height: 1; }
+    .stat-card .sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .stat-card.pending-card {
+      background: linear-gradient(135deg, rgba(254,242,242,0.9), var(--surface));
+      border-color: rgba(220,38,38,0.2);
+    }
+    .stat-card.pending-card .value { color: var(--danger); }
+    body.dark-mode .stat-card.pending-card {
+      background: linear-gradient(135deg, rgba(220,38,38,0.08), var(--surface));
+    }
+
+    /* ── Section ── */
+    .section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 26px; margin-bottom: 24px; overflow: hidden;
+      box-shadow: 0 18px 36px rgba(15,23,42,0.06);
+    }
+    body.dark-mode .section { box-shadow: none; }
+    .section-head {
+      padding: 18px 22px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .section-head h2 { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .section-head .count {
+      background: var(--accent-bg); border: 1px solid var(--accent-border);
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+      color: var(--accent); padding: 2px 9px;
+    }
+    .section-head .section-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    /* ── Tab system ── */
+    .tab-bar {
+      display: flex; gap: 4px; padding: 14px 22px 0;
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .tab-item {
+      padding: 9px 18px; border-radius: 12px 12px 0 0;
+      font-size: 0.86rem; font-weight: 600; color: var(--muted);
+      cursor: pointer; border: 1px solid transparent; border-bottom: none;
+      transition: all 0.15s;
+    }
+    .tab-item:hover { color: var(--text); }
+    .tab-item.active {
+      background: var(--surface2); color: var(--accent);
+      border-color: var(--border);
+    }
+    .tab-panel { display: none; padding: 22px; }
+    .tab-panel.active { display: block; }
+
+    /* ── Table ── */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .data-table th {
+      text-align: left; font-size: 0.74rem; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+    }
+    .data-table td {
+      padding: 12px 14px; border-bottom: 1px solid rgba(148,163,184,0.08);
+      vertical-align: middle; color: var(--text2);
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: rgba(20,184,166,0.04); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 999px; padding: 3px 10px;
+      font-size: 0.74rem; font-weight: 600;
+    }
+    .badge-pending  { background: rgba(245,158,11,0.12); color: var(--warning); }
+    .badge-active   { background: rgba(22,163,74,0.12);  color: var(--success); }
+    .badge-rejected { background: rgba(220,38,38,0.1);   color: var(--danger); }
+    .badge-inactive { background: rgba(148,163,184,0.12); color: var(--muted); }
+    .badge-admin    { background: var(--accent-bg); color: var(--accent); }
+    .badge-manager  { background: rgba(37,99,235,0.1);  color: var(--info); }
+    .badge-employee { background: rgba(148,163,184,0.1); color: var(--muted); }
+
+    /* ── Action buttons ── */
+    .act-btn {
+      padding: 5px 12px; border-radius: 10px; font-size: 12px;
+      font-weight: 600; font-family: inherit; cursor: pointer;
+      border: none; transition: all 0.15s;
+    }
+    .act-btn:hover { opacity: 0.85; }
+    .act-btn-approve { background: rgba(22,163,74,0.12); color: var(--success); }
+    .act-btn-reject  { background: rgba(220,38,38,0.1); color: var(--danger); }
+    .act-btn-edit    { background: var(--accent-bg); color: var(--accent); }
+    .act-btn-danger  { background: rgba(220,38,38,0.1); color: var(--danger); }
+    .act-btn-ghost   { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+    /* ── Permission grid ── */
+    .perm-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px; margin-top: 12px;
+    }
+    .perm-item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .perm-item:hover { border-color: var(--accent-border); }
+    .perm-item.granted { border-color: rgba(22,163,74,0.3); background: rgba(22,163,74,0.06); }
+    .perm-check {
+      width: 18px; height: 18px; border-radius: 5px;
+      border: 1.5px solid var(--border); background: none; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .perm-item.granted .perm-check { background: var(--success); border-color: var(--success); color: #fff; }
+    .perm-name { font-size: 12px; font-family: monospace; color: var(--muted); }
+    .perm-item.granted .perm-name { color: var(--success); }
+
+    /* ── Search / filter bar ── */
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-input {
+      flex: 1; min-width: 200px; padding: 10px 16px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 999px; color: var(--text); font-size: 0.86rem;
+      font-family: inherit; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .filter-select {
+      padding: 10px 14px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 999px;
+      color: var(--text2); font-size: 0.86rem; font-family: inherit; outline: none;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 18px; font-size: 13px;
+      color: var(--text); box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+      z-index: 9999; opacity: 0; transform: translateY(10px);
+      transition: all 0.25s; pointer-events: none; max-width: 320px;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.toast-ok  { border-color: rgba(22,163,74,0.3); }
+    #toast.toast-err { border-color: rgba(220,38,38,0.3); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(4px); z-index: 1000;
+      display: none; align-items: center; justify-content: center;
+    }
+    body.dark-mode .modal-overlay { background: rgba(0,0,0,0.6); }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 26px; padding: 32px; width: 560px;
+      max-width: calc(100vw - 40px); max-height: 85vh;
+      overflow-y: auto; position: relative;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.1);
+    }
+    body.dark-mode .modal { background: var(--surface2); box-shadow: 0 18px 40px rgba(0,0,0,0.4); }
+    .modal h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .modal .modal-sub { font-size: 0.86rem; color: var(--muted); margin-bottom: 24px; }
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: var(--surface2); border: 1px solid var(--border);
+      width: 28px; height: 28px; border-radius: 50%;
+      color: var(--muted); cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: var(--accent-bg); color: var(--accent); }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+    .modal-btn {
+      padding: 10px 20px; border-radius: 999px; font-size: 13px;
+      font-weight: 600; font-family: inherit; cursor: pointer;
+      border: none; transition: all 0.15s;
+    }
+    .modal-btn-primary { background: var(--accent); color: #fff; }
+    body.dark-mode .modal-btn-primary { background: #0d9488; }
+    .modal-btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+    .form-field { margin-bottom: 16px; }
+    .form-label {
+      display: block; font-size: 0.74rem; font-weight: 700;
+      color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.06em; margin-bottom: 6px;
+    }
+    .form-input, .form-select {
+      width: 100%; padding: 10px 14px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); font-size: 0.86rem; font-family: inherit; outline: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--accent); }
+
+    /* ── Audit log ── */
+    .audit-row {
+      display: flex; gap: 14px; padding: 12px 0;
+      border-bottom: 1px solid rgba(148,163,184,0.08);
+      font-size: 0.86rem; align-items: flex-start;
+    }
+    .audit-row:last-child { border-bottom: none; }
+    .audit-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: var(--accent-bg); border: 1px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0; color: var(--accent);
+    }
+    .audit-action { font-weight: 600; color: var(--text); }
+    .audit-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .audit-time { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+
+    .empty-state { text-align: center; padding: 48px 0; color: var(--muted); font-size: 0.86rem; }
+    .empty-state .icon { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+
+    /* ── Module-wise permission UI ── */
+    .perm-module {
+      margin-bottom: 18px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    }
+    .perm-module-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; background: var(--accent-bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .perm-toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; border-bottom: 1px solid rgba(148,163,184,0.06);
+      font-size: 0.86rem; color: var(--text); cursor: pointer; transition: background 0.12s;
+    }
+    .perm-toggle-row:last-child { border-bottom: none; }
+    .perm-toggle-row:hover { background: rgba(20,184,166,0.04); }
+    .perm-toggle-label { flex: 1; }
+    .perm-toggle-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .perm-switch {
+      width: 36px; height: 20px; background: var(--border);
+      border-radius: 10px; position: relative; cursor: pointer;
+      flex-shrink: 0; transition: background 0.2s;
+    }
+    .perm-switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; background: #fff;
+      border-radius: 50%; transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .perm-switch.on { background: var(--success); }
+    .perm-switch.on::after { transform: translateX(16px); }
+
+    /* ── Brand chips ── */
+    .brand-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--accent-bg); color: var(--accent);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px; padding: 2px 8px;
+      font-size: 11px; font-weight: 600; margin: 2px;
+    }
+    .brand-chip.assigned { background: rgba(22,163,74,0.1); color: var(--success); border-color: rgba(22,163,74,0.25); }
+    .brand-search-input {
+      width: 100%; padding: 9px 12px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 12px;
+      color: var(--text); font-size: 13px; font-family: inherit;
+      outline: none; margin-bottom: 8px;
+    }
+    .brand-search-input:focus { border-color: var(--accent); }
+    .brand-checklist {
+      max-height: 160px; overflow-y: auto;
+      border: 1px solid var(--border); border-radius: 12px; background: var(--surface2);
+    }
+    .brand-check-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 12px; font-size: 12px; color: var(--text);
+      cursor: pointer; border-bottom: 1px solid rgba(148,163,184,0.06);
+      transition: background 0.1s;
+    }
+    .brand-check-item:last-child { border-bottom: none; }
+    .brand-check-item:hover { background: rgba(20,184,166,0.06); }
+    .brand-check-item input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+    .brand-check-item.selected { background: var(--accent-bg); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 10px; }
+    body.dark-mode ::-webkit-scrollbar-thumb { background-color: #444; }
+
+    /* ── Approval modal wider ── */
+    #approveModal .modal { width: 640px; }
+
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">⚙️</div>
+    <div class="wordmark">Apex</div>
+    <div class="badge">Admin</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Management</div>
+    <a class="nav-item active" onclick="switchTab('pending')" href="#">
+      <i class="bi bi-clock-history"></i> Pending Users
+      <span class="nav-badge" id="pendingNavBadge" style="display:none">0</span>
+    </a>
+    <a class="nav-item" onclick="switchTab('users')" href="#">
+      <i class="bi bi-people"></i> All Users
+    </a>
+    <a class="nav-item" onclick="switchTab('permissions')" href="#">
+      <i class="bi bi-shield-check"></i> Permissions
+    </a>
+
+    <div class="nav-section-label" style="margin-top:12px">System</div>
+    <a class="nav-item" onclick="switchTab('audit')" href="#">
+      <i class="bi bi-journal-text"></i> Audit Log
+    </a>
+    <a class="nav-item" onclick="switchTab('health')" href="#">
+      <i class="bi bi-activity"></i> System Health
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar" id="sidebarAvatarInitial">A</div>
+      <div class="user-info">
+        <div class="name" id="sidebarUserName">Admin</div>
+        <div class="role">Administrator</div>
+      </div>
+    </div>
+    <button class="sidebar-btn" onclick="window.location.href='/'">
+      <i class="bi bi-house"></i> Back to App
+    </button>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Pending Users</div>
+      <div class="page-sub" id="pageSub">Review and approve signup requests</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="topbar-btn btn-ghost" onclick="loadAll()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+      <button class="topbar-btn btn-ghost" id="adminDarkToggle" onclick="toggleAdminDark()" title="Toggle dark mode">
+        <i class="bi bi-moon-stars" id="adminDarkIcon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Stat cards -->
+    <div class="stat-grid" id="statGrid">
+      <div class="stat-card pending-card">
+        <div class="label">Pending Approval</div>
+        <div class="value" id="statPending">—</div>
+        <div class="sub">Awaiting review</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Active Users</div>
+        <div class="value" id="statActive">—</div>
+        <div class="sub">Can sign in</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Users</div>
+        <div class="value" id="statTotal">—</div>
+        <div class="sub">All accounts</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Permissions</div>
+        <div class="value" id="statPerms">—</div>
+        <div class="sub">Defined in system</div>
+      </div>
+    </div>
+
+    <!-- Tab: Pending -->
+    <div class="section" id="tabPending">
+      <div class="section-head">
+        <h2>Pending Approvals</h2>
+        <span class="count" id="pendingCountBadge">0</span>
+      </div>
+      <div style="padding:22px">
+        <div id="pendingList">
+          <div class="empty-state"><div class="icon">✅</div>No pending requests</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: All Users -->
+    <div class="section" id="tabUsers" style="display:none">
+      <div class="section-head">
+        <h2>All Users</h2>
+        <span class="count" id="usersCountBadge">0</span>
+        <div class="section-actions">
+          <button class="topbar-btn btn-primary" onclick="openCreateUser()">
+            <i class="bi bi-person-plus"></i> Add User
+          </button>
+        </div>
+      </div>
+      <div style="padding:16px 22px 22px">
+        <div class="filter-bar">
+          <input class="search-input" id="userSearch" placeholder="Search by name or email…" oninput="filterUsers()" />
+          <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+            <option value="">All roles</option>
+            <option value="admin">Admin</option>
+            <option value="manager">Manager</option>
+            <option value="employee">Employee</option>
+          </select>
+          <select class="filter-select" id="statusFilter" onchange="filterUsers()">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <div id="usersList">
+          <div class="empty-state"><div class="icon">👥</div>Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Permissions -->
+    <div class="section" id="tabPermissions" style="display:none">
+      <div class="section-head">
+        <h2>Permissions</h2>
+        <span class="count" id="permsCountBadge">0</span>
+        <div class="section-actions">
+          <button class="topbar-btn btn-ghost" onclick="openPermModal()">
+            <i class="bi bi-person-gear"></i> Assign to User
+          </button>
+        </div>
+      </div>
+      <div style="padding:22px" id="permsList">
+        <div class="empty-state"><div class="icon">🔑</div>Loading…</div>
+      </div>
+    </div>
+
+    <!-- Tab: Audit Log -->
+    <div class="section" id="tabAudit" style="display:none">
+      <div class="section-head">
+        <h2>Audit Log</h2>
+        <div class="section-actions">
+          <button class="topbar-btn btn-ghost" onclick="loadAudit()">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+      <div style="padding:22px" id="auditList">
+        <div class="empty-state"><div class="icon">📋</div>Loading…</div>
+      </div>
+    </div>
+
+    <!-- Tab: System Health -->
+    <div class="section" id="tabHealth" style="display:none">
+      <div class="section-head"><h2>System Health</h2></div>
+      <div style="padding:22px" id="healthContent">
+        <div class="empty-state"><div class="icon">⚡</div>Loading…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Approve User Modal ── -->
+<div class="modal-overlay" id="approveModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('approveModal')">✕</button>
+    <h3>Approve User</h3>
+    <p class="modal-sub" id="approveModalSub">Review and assign access before approving.</p>
+
+    <div id="approveUserInfo" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:20px;display:flex;gap:14px;align-items:center">
+      <div class="user-avatar" id="approveAvatarInitial" style="width:38px;height:38px;font-size:15px">?</div>
+      <div>
+        <div style="font-weight:600;font-size:14px" id="approveUserName">—</div>
+        <div style="font-size:12px;color:var(--muted)" id="approveUserMeta">—</div>
+      </div>
+    </div>
+
+    <!-- Permissions -->
+    <div class="form-label" style="margin-bottom:10px">Permissions</div>
+    <div style="margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="act-btn act-btn-ghost" onclick="presetPerms('none')" style="font-size:11px">Clear all</button>
+      <button class="act-btn act-btn-ghost" onclick="presetPerms('basic')" style="font-size:11px">Basic</button>
+      <button class="act-btn act-btn-ghost" onclick="presetPerms('sales')" style="font-size:11px">Sales</button>
+      <button class="act-btn act-btn-ghost" onclick="presetPerms('full')" style="font-size:11px">Full Access</button>
+    </div>
+    <div id="approvePermGrid"></div>
+
+    <!-- Brands -->
+    <div class="form-label" style="margin:18px 0 8px">Brand Access <span style="font-weight:400;color:var(--muted);text-transform:none;font-size:11px">(leave empty = all brands)</span></div>
+    <div id="approveReqBrands" style="margin-bottom:8px"></div>
+    <input class="brand-search-input" id="approveBrandSearch" placeholder="Search brands to assign…" oninput="filterApproveBrands()" />
+    <div class="brand-checklist" id="approveBrandList"><div style="padding:10px;color:var(--muted);font-size:12px">Loading…</div></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">Requested brands shown highlighted. Assign what's appropriate for this user's role.</div>
+
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" onclick="closeModal('approveModal')">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="submitApproval()"><i class="bi bi-check-circle"></i> Approve &amp; Activate</button>
+    </div>
+  </div>
+</div>
+<!-- ── Permission Modal ── -->
+<div class="modal-overlay" id="permModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('permModal')">✕</button>
+    <h3>Assign Permissions</h3>
+    <p class="modal-sub">Select a user and toggle their module access.</p>
+
+    <div class="form-field">
+      <label class="form-label">User</label>
+      <select class="form-select" id="permUserSelect" onchange="loadUserPerms()">
+        <option value="">— select user —</option>
+      </select>
+    </div>
+
+    <div class="perm-grid" id="permCheckGrid">
+      <div class="empty-state" style="grid-column:1/-1">Select a user first</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" onclick="closeModal('permModal')">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="savePerms()">Save Permissions</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Create / Edit User Modal ── -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+    <h3 id="userModalTitle">Add User</h3>
+    <p class="modal-sub" id="userModalSub">Create a new user account directly (admin-created users are active immediately).</p>
+
+    <div class="form-field">
+      <label class="form-label">Full Name</label>
+      <input class="form-input" id="umName" placeholder="e.g. Rahul Sharma" />
+    </div>
+    <div class="form-field">
+      <label class="form-label">Email</label>
+      <input class="form-input" id="umEmail" type="email" placeholder="user@rptechindia.com" />
+    </div>
+    <div class="form-field">
+      <label class="form-label">Department</label>
+      <input class="form-input" id="umDept" placeholder="e.g. Sales, Inventory" />
+    </div>
+    <div class="form-field">
+      <label class="form-label">Role</label>
+      <select class="form-select" id="umRole">
+        <option value="employee">Employee</option>
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" onclick="closeModal('userModal')">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="submitCreateUser()">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Change Role Modal ── -->
+<div class="modal-overlay" id="roleModal">
+  <div class="modal" style="max-width:360px">
+    <button class="modal-close" onclick="closeModal('roleModal')">✕</button>
+    <h3>Change Role</h3>
+    <p class="modal-sub">Select the new role for this user.</p>
+    <div class="form-field">
+      <label class="form-label">New Role</label>
+      <select id="roleModalSelect" class="form-select" style="width:100%;margin-bottom:20px">
+        <option value="employee">Employee</option>
+        <option value="manager">Manager</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" onclick="closeModal('roleModal')">Cancel</button>
+      <button class="modal-btn modal-btn-primary" onclick="submitChangeRole()">Save Role</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast"></div>
+
+<script>
+  // ── State ──
+  let _allUsers = [];
+  let _allPerms = [];
+  let _userPerms = {};
+  let _currentTab = 'pending';
+  let _approveData = { userId: null, granted: new Set(), brands: new Set(), allBrands: [], requestedBrands: [] };
+  let _brandFilter = '';
+
+  const PERM_GROUPS = [
+    { key: 'sales',     label: 'Sales',        icon: '📊', perms: ['sales.view'] },
+    { key: 'projects',  label: 'Projects',      icon: '📁', perms: ['projects.view', 'projects.edit', 'projects.edit_any'] },
+    { key: 'reports',   label: 'Reports — SAP', icon: '📋', perms: ['reports.sap_hana', 'reports.sap_stock', 'reports.sap_po', 'reports.sap_wos', 'reports.sap_aging', 'reports.sap_predictive'] },
+    { key: 'ml',        label: 'Reports — ML',  icon: '🤖', perms: ['reports.ml_forecast', 'reports.ml_demand', 'reports.ml_anomalies', 'reports.ml_segments', 'reports.ml_insights'] },
+    { key: 'inventory', label: 'Inventory',     icon: '📦', perms: ['inventory.view'] },
+    { key: 'service',   label: 'Service',       icon: '🔧', perms: ['service.view'] },
+  ];
+
+  const PRESET_PERMS = {
+    none:  new Set(),
+    basic: new Set(['sales.view', 'projects.view']),
+    sales: new Set(['sales.view', 'projects.view', 'projects.edit', 'reports.sap_hana', 'inventory.view']),
+    full:  new Set(PERM_GROUPS.flatMap(g => g.perms)),
+  };
+
+  const TAB_CONFIG = {
+    pending:     { title: 'Pending Users',  sub: 'Review and approve signup requests' },
+    users:       { title: 'All Users',       sub: 'Manage user accounts and roles' },
+    permissions: { title: 'Permissions',     sub: 'Control module access for each user' },
+    audit:       { title: 'Audit Log',       sub: 'Track all admin actions and user events' },
+    health:      { title: 'System Health',   sub: 'RBAC database and service status' },
+  };
+
+  function switchTab(name) {
+    _currentTab = name;
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    const tabs = ['pending','users','permissions','audit','health'];
+    tabs.forEach(t => {
+      const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+      if (el) el.style.display = t === name ? 'block' : 'none';
+    });
+    const cfg = TAB_CONFIG[name] || {};
+    document.getElementById('pageTitle').textContent = cfg.title || '';
+    document.getElementById('pageSub').textContent   = cfg.sub   || '';
+    if (name === 'audit')       loadAudit();
+    if (name === 'health')      loadHealth();
+    if (name === 'permissions') loadPermissions();
+  }
+
+  // ── API helpers ──
+  async function api(path, opts = {}) {
+    const res = await fetch('/admin' + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts
+    });
+    return res.json();
+  }
+
+  function toast(msg, ok = true) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + (ok ? 'toast-ok' : 'toast-err');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.className = '', 3200);
+  }
+
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // ── Load all on boot ──
+  async function loadAll() {
+    await Promise.all([loadStats(), loadPending(), loadUsers()]);
+  }
+
+  function toggleAdminDark() {
+    const isDark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    document.getElementById('adminDarkIcon').className = isDark ? 'bi bi-sun' : 'bi bi-moon-stars';
+  }
+  // Sync icon on page load
+  (function() {
+    if (localStorage.getItem('theme') === 'dark') {
+      const icon = document.getElementById('adminDarkIcon');
+      if (icon) icon.className = 'bi bi-sun';
+    }
+  })();
+
+  async function loadStats() {
+    const d = await api('/system/health');
+    if (!d.rbac) return;
+    const r = d.rbac;
+    document.getElementById('statPending').textContent = r.pending_users ?? '—';
+    document.getElementById('statActive').textContent  = r.active_users  ?? '—';
+    document.getElementById('statTotal').textContent   = r.total_users   ?? '—';
+    document.getElementById('statPerms').textContent   = r.total_permissions ?? '—';
+    const badge = document.getElementById('pendingNavBadge');
+    if (r.pending_users > 0) {
+      badge.textContent = r.pending_users;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  // ── Pending ──
+  async function loadPending() {
+    const d = await api('/users/pending');
+    const container = document.getElementById('pendingList');
+    const badge = document.getElementById('pendingCountBadge');
+    const users = d.users || [];
+    badge.textContent = users.length;
+    if (!users.length) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">✅</div>All caught up — no pending requests</div>';
+      return;
+    }
+    container.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th><th>Email</th><th>Department</th><th>Requested Brands</th><th>Requested</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${users.map(u => `
+            <tr id="pr-${u.id}">
+              <td><strong>${esc(u.full_name)}</strong></td>
+              <td style="color:var(--muted)">${esc(u.email)}</td>
+              <td>${esc(u.department || '—')}</td>
+              <td>
+                ${(u.requested_brands || []).length
+                  ? (u.requested_brands || []).slice(0,3).map(b => `<span class="brand-chip">${esc(b)}</span>`).join('')
+                    + (u.requested_brands.length > 3 ? `<span class="brand-chip">+${u.requested_brands.length - 3} more</span>` : '')
+                  : '<span style="color:var(--muted);font-size:12px">None</span>'}
+              </td>
+              <td style="color:var(--muted);font-size:12px">${fmtDate(u.created_at)}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px">
+                <button class="act-btn act-btn-approve" onclick="openApproveModal(${u.id})">✓ Approve</button>
+                <button class="act-btn act-btn-reject"  onclick="rejectUser(${u.id})">✗ Reject</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  // ── Approve Modal ──
+  async function openApproveModal(userId) {
+    _approveData = { userId, granted: new Set(PRESET_PERMS.basic), brands: new Set(), allBrands: [], requestedBrands: [] };
+    const d = await api('/users/pending');
+    const user = (d.users || []).find(u => u.id === userId);
+    if (user) {
+      _approveData.requestedBrands = user.requested_brands || [];
+      document.getElementById('approveUserName').textContent = user.full_name || '—';
+      document.getElementById('approveUserMeta').textContent = (user.email || '') + (user.department ? ' · ' + user.department : '');
+      document.getElementById('approveAvatarInitial').textContent = (user.full_name || 'U').charAt(0).toUpperCase();
+    }
+    _approveData.requestedBrands.forEach(b => _approveData.brands.add(b));
+    renderApprovePerms();
+    await loadBrandOptions();
+    openModal('approveModal');
+  }
+
+  function renderApprovePerms() {
+    const container = document.getElementById('approvePermGrid');
+    container.innerHTML = PERM_GROUPS.map(g => `
+      <div class="perm-module">
+        <div class="perm-module-head">${g.icon} ${g.label}</div>
+        ${g.perms.map(p => `
+          <div class="perm-toggle-row">
+            <span class="perm-toggle-label">${p.split('.')[1]}</span>
+            <label class="perm-switch">
+              <input type="checkbox" ${_approveData.granted.has(p) ? 'checked' : ''}
+                     onchange="toggleApprovePerms('${p}', this.checked)">
+              <span class="perm-slider"></span>
+            </label>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  function toggleApprovePerms(name, checked) {
+    if (checked) _approveData.granted.add(name);
+    else _approveData.granted.delete(name);
+  }
+
+  function presetPerms(level) {
+    _approveData.granted = new Set(PRESET_PERMS[level] || []);
+    renderApprovePerms();
+  }
+
+  async function loadBrandOptions() {
+    try {
+      const res = await fetch('/auth/signup/brands');
+      _approveData.allBrands = await res.json();
+    } catch { _approveData.allBrands = []; }
+    _brandFilter = '';
+    if (document.getElementById('approveBrandSearch'))
+      document.getElementById('approveBrandSearch').value = '';
+    // show requested brand chips
+    const reqEl = document.getElementById('approveReqBrands');
+    if (reqEl) {
+      reqEl.innerHTML = _approveData.requestedBrands.length
+        ? '<div style="font-size:11px;color:var(--muted);margin-bottom:4px">Requested by user:</div>'
+          + _approveData.requestedBrands.map(b => `<span class="brand-chip assigned">${esc(b)}</span>`).join('')
+        : '';
+    }
+    renderApproveBrandList();
+  }
+
+  function renderApproveBrandList() {
+    const container = document.getElementById('approveBrandList');
+    if (!container) return;
+    const q = _brandFilter.toLowerCase();
+    const list = q
+      ? _approveData.allBrands.filter(b => b.label.toLowerCase().includes(q) || b.value.toLowerCase().includes(q))
+      : _approveData.allBrands;
+    if (!list.length) {
+      container.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px">No brands found</div>';
+      return;
+    }
+    container.innerHTML = list.map(b => {
+      const isReq = _approveData.requestedBrands.includes(b.value);
+      const isSel = _approveData.brands.has(b.value);
+      return `
+        <label class="brand-check-item ${isSel ? 'selected' : ''}">
+          <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleApproveBrand('${esc(b.value)}', this.checked)">
+          <span class="brand-check-label">${esc(b.label)}</span>
+          ${isReq ? '<span class="brand-chip" style="margin-left:auto;font-size:10px">requested</span>' : ''}
+        </label>`;
+    }).join('');
+  }
+
+  function filterApproveBrands() {
+    _brandFilter = document.getElementById('approveBrandSearch').value || '';
+    renderApproveBrandList();
+  }
+
+  function toggleApproveBrand(code, checked) {
+    if (checked) _approveData.brands.add(code);
+    else _approveData.brands.delete(code);
+    renderApproveBrandList();
+  }
+
+  async function submitApproval() {
+    const btn = document.querySelector('#approveModal .modal-btn-primary');
+    if (btn) { btn.disabled = true; btn.textContent = 'Approving…'; }
+    try {
+      const ad = await api('/users/' + _approveData.userId + '/approve', { method: 'POST' });
+      if (!ad.success) { toast(ad.error || 'Approval failed', false); return; }
+      await api('/users/' + _approveData.userId + '/permissions', {
+        method: 'POST',
+        body: JSON.stringify({ permissions: [..._approveData.granted] })
+      });
+      if (_approveData.brands.size > 0) {
+        await api('/users/' + _approveData.userId + '/brands', {
+          method: 'POST',
+          body: JSON.stringify({ brands: [..._approveData.brands] })
+        });
+      }
+      closeModal('approveModal');
+      toast('User approved and configured!', true);
+      if (ad.set_password_url) {
+        const link = window.location.origin + ad.set_password_url;
+        prompt('Share this link with the user to set their password:', link);
+      }
+      await loadAll();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Approve & Activate'; }
+    }
+  }
+
+  async function rejectUser(id) {
+    if (!confirm('Reject this user? They will be notified.')) return;
+    const d = await api('/users/' + id + '/reject', { method: 'POST' });
+    if (d.success) { toast('User rejected.', true); await loadAll(); }
+    else toast(d.error || 'Rejection failed', false);
+  }
+
+  // ── All Users ──
+  async function loadUsers() {
+    const d = await api('/users');
+    _allUsers = d.users || [];
+    document.getElementById('usersCountBadge').textContent = _allUsers.length;
+    filterUsers();
+    const sel = document.getElementById('permUserSelect');
+    const active = _allUsers.filter(u => u.status === 'active');
+    sel.innerHTML = '<option value="">— select user —</option>' +
+      active.map(u => `<option value="${u.id}">${esc(u.full_name)} (${esc(u.email)})</option>`).join('');
+  }
+
+  function filterUsers() {
+    const q      = (document.getElementById('userSearch').value || '').toLowerCase();
+    const role   = document.getElementById('roleFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const filtered = _allUsers.filter(u => {
+      const matchQ = !q || u.full_name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+      const matchR = !role   || u.role   === role;
+      const matchS = !status || u.status === status;
+      return matchQ && matchR && matchS;
+    });
+    renderUsersTable(filtered);
+  }
+
+  function renderUsersTable(users) {
+    const container = document.getElementById('usersList');
+    if (!users.length) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">👤</div>No users found</div>';
+      return;
+    }
+    container.innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr><th>User</th><th>Role</th><th>Status</th><th>Dept</th><th>Joined</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          ${users.map(u => `
+            <tr>
+              <td>
+                <div style="font-weight:600">${esc(u.full_name)}</div>
+                <div style="font-size:12px;color:var(--muted)">${esc(u.email)}</div>
+              </td>
+              <td><span class="badge badge-${u.role}">${u.role}</span></td>
+              <td><span class="badge badge-${u.status}">${u.status}</span></td>
+              <td style="color:var(--muted);font-size:12px">${esc(u.department || '—')}</td>
+              <td style="color:var(--muted);font-size:12px">${fmtDate(u.created_at)}</td>
+              <td style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px">
+                ${u.status !== 'active' && u.status !== 'rejected' ? `<button class="act-btn act-btn-approve" onclick="openApproveModal(${u.id})">Approve</button>` : ''}
+                ${u.status === 'active' ? `<button class="act-btn act-btn-edit" onclick="openPermForUser(${u.id})">Perms</button>` : ''}
+                ${u.status === 'active' && u.email !== 'admin@rptechindia.com' ? `<button class="act-btn act-btn-ghost" onclick="openChangeRole(${u.id},'${u.role}')">Role</button>` : ''}
+                ${u.status === 'active' && !u.has_password ? `<button class="act-btn act-btn-ghost" onclick="resendSetup(${u.id})">Resend Setup</button>` : ''}
+                ${u.email !== 'admin@rptechindia.com' ? `<button class="act-btn act-btn-danger" onclick="deactivateUser(${u.id})">Deactivate</button>` : ''}
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  async function deactivateUser(id) {
+    if (!confirm('Deactivate this user? They will not be able to log in.')) return;
+    const d = await api('/users/' + id + '/deactivate', { method: 'POST' });
+    if (d.success) { toast('User deactivated.', true); await loadAll(); }
+    else toast(d.error || 'Failed', false);
+  }
+
+  async function resendSetup(id) {
+    const d = await api('/users/' + id + '/resend-setup', { method: 'POST' });
+    if (d.success) toast(d.message || 'Setup email resent.', true);
+    else toast(d.error || 'Failed', false);
+  }
+
+  let _roleModalUserId = null;
+  function openChangeRole(id, currentRole) {
+    _roleModalUserId = id;
+    document.getElementById('roleModalSelect').value = currentRole;
+    openModal('roleModal');
+  }
+  async function submitChangeRole() {
+    if (!_roleModalUserId) return;
+    const role = document.getElementById('roleModalSelect').value;
+    const d = await api('/users/' + _roleModalUserId + '/role', { method: 'POST', body: JSON.stringify({ role }) });
+    closeModal('roleModal');
+    if (d.success) { toast(d.message || 'Role updated.', true); await loadAll(); }
+    else toast(d.error || 'Failed', false);
+  }
+
+  // ── Create User ──
+  function openCreateUser() {
+    document.getElementById('umName').value = '';
+    document.getElementById('umEmail').value = '';
+    document.getElementById('umDept').value = '';
+    document.getElementById('umRole').value = 'employee';
+    openModal('userModal');
+  }
+
+  async function submitCreateUser() {
+    const payload = {
+      full_name:  document.getElementById('umName').value.trim(),
+      email:      document.getElementById('umEmail').value.trim(),
+      department: document.getElementById('umDept').value.trim(),
+      role:       document.getElementById('umRole').value,
+    };
+    if (!payload.full_name || !payload.email) { toast('Name and email are required.', false); return; }
+    const d = await api('/users/create', { method: 'POST', body: JSON.stringify(payload) });
+    if (d.success) {
+      toast('User created!', true);
+      if (d.set_password_url) {
+        const link = window.location.origin + d.set_password_url;
+        prompt('Share this link with the user:', link);
+      }
+      closeModal('userModal');
+      await loadAll();
+    } else {
+      toast(d.error || 'Creation failed', false);
+    }
+  }
+
+  // ── Permissions tab ──
+  async function loadPermissions() {
+    const d = await api('/permissions');
+    _allPerms = d.permissions || [];
+    document.getElementById('permsCountBadge').textContent = _allPerms.length;
+    renderPermList();
+  }
+
+  function renderPermList() {
+    const container = document.getElementById('permsList');
+    if (!_allPerms.length) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">🔑</div>No permissions defined</div>';
+      return;
+    }
+    container.innerHTML = PERM_GROUPS.map(g => {
+      const perms = g.perms.filter(p => _allPerms.some(ap => ap.name === p));
+      if (!perms.length) return '';
+      return `
+        <div class="perm-module">
+          <div class="perm-module-head">${g.icon} ${g.label}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px">
+            ${perms.map(p => {
+              const pm = _allPerms.find(ap => ap.name === p);
+              return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px">
+                <span style="font-family:monospace;color:var(--accent2)">${esc(p)}</span>
+                ${pm && pm.description ? `<span style="color:rgba(255,255,255,0.2);margin:0 6px">·</span><span style="color:var(--muted)">${esc(pm.description)}</span>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function openPermModal() { openModal('permModal'); }
+
+  function openPermForUser(userId) {
+    document.getElementById('permUserSelect').value = userId;
+    openModal('permModal');
+    loadUserPerms();
+  }
+
+  async function loadUserPerms() {
+    const userId = document.getElementById('permUserSelect').value;
+    const grid = document.getElementById('permCheckGrid');
+    if (!userId) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Select a user first</div>';
+      return;
+    }
+    const d = await api('/users/' + userId + '/permissions');
+    const granted = new Set(d.permissions || []);
+    _userPerms = { userId, granted };
+    grid.innerHTML = PERM_GROUPS.map(g => `
+      <div class="perm-module" style="grid-column:1/-1">
+        <div class="perm-module-head">${g.icon} ${g.label}</div>
+        ${g.perms.map(p => `
+          <div class="perm-toggle-row">
+            <span class="perm-toggle-label">${p}</span>
+            <label class="perm-switch">
+              <input type="checkbox" ${granted.has(p) ? 'checked' : ''}
+                     onchange="togglePerm('${p}', this.checked)">
+              <span class="perm-slider"></span>
+            </label>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  function togglePerm(name, checked) {
+    if (checked) _userPerms.granted.add(name);
+    else _userPerms.granted.delete(name);
+  }
+
+  async function savePerms() {
+    if (!_userPerms.userId) { toast('Select a user first', false); return; }
+    const d = await api('/users/' + _userPerms.userId + '/permissions', {
+      method: 'POST',
+      body: JSON.stringify({ permissions: [..._userPerms.granted] })
+    });
+    if (d.success) { toast('Permissions saved.', true); closeModal('permModal'); }
+    else toast(d.error || 'Save failed', false);
+  }
+
+  // ── Audit log ──
+  async function loadAudit() {
+    const d = await api('/audit?limit=60');
+    const container = document.getElementById('auditList');
+    const logs = d.logs || [];
+    if (!logs.length) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">📋</div>No audit events yet</div>';
+      return;
+    }
+    const iconMap = {
+      'approve':    '✅', 'reject': '❌', 'login': '🔐', 'logout': '🚪',
+      'permission': '🔑', 'create': '➕', 'update': '✏️', 'deactivate': '🚫', 'signup': '📝'
+    };
+    container.innerHTML = logs.map(l => {
+      const icon = iconMap[l.action?.split('_')[0]] || '📌';
+      return `
+        <div class="audit-row">
+          <div class="audit-icon">${icon}</div>
+          <div style="flex:1">
+            <div class="audit-action">${esc(l.action || '—')}</div>
+            <div class="audit-meta">
+              ${l.performed_by ? `by <strong>${esc(l.performed_by)}</strong>` : ''}
+              ${l.target_user   ? ` on <strong>${esc(l.target_user)}</strong>` : ''}
+              ${l.details       ? ` — ${esc(l.details)}` : ''}
+            </div>
+          </div>
+          <div class="audit-time">${fmtDate(l.created_at)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── Health ──
+  async function loadHealth() {
+    const d = await api('/system/health');
+    const container = document.getElementById('healthContent');
+    if (!d.rbac) {
+      container.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div>Could not load health data</div>';
+      return;
+    }
+    const r = d.rbac;
+    const rows = [
+      ['DB Path',           d.db_path || 'default'],
+      ['Total Users',       r.total_users],
+      ['Active Users',      r.active_users],
+      ['Pending Users',     r.pending_users],
+      ['Admin Users',       r.admin_count],
+      ['Total Permissions', r.total_permissions],
+      ['Last Audit Event',  r.last_audit || '—'],
+    ];
+    container.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+        <tbody>${rows.map(([k,v]) => `
+          <tr><td style="color:var(--muted)">${k}</td><td><strong>${v}</strong></td></tr>
+        `).join('')}</tbody>
+      </table>`;
+  }
+
+  // ── Utils ──
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fmtDate(s) {
+    if (!s) return '—';
+    try {
+      const d = typeof s === 'number' ? new Date(s * 1000) : new Date(s);
+      return d.toLocaleString('en-IN', { dateStyle:'medium', timeStyle:'short' });
+    } catch { return String(s); }
+  }
+
+  // ── Init ──
+  (async () => {
+    const meRes = await fetch('/auth/api/me');
+    if (meRes.ok) {
+      const me = await meRes.json();
+      document.getElementById('sidebarUserName').textContent = me.full_name || me.email || 'Admin';
+      document.getElementById('sidebarAvatarInitial').textContent = (me.full_name || 'A').charAt(0).toUpperCase();
+    }
+    await loadAll();
+    await loadPermissions();
+  })();
+</script>
+</body>
+</html>
