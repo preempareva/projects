@@ -13,3 +13,19 @@ __pycache__/
 *.pem
 credentials.json
 client_secret*.json
+settings.local.json
+
+# Separate GitHub repos cloned into this folder (each has its own remote)
+/Repos/
+/Fun-Projects/
+
+# Tool caches and local environments
+.venv-*/
+.pytest_cache/
+.mypy_cache/
+.alpha-mypy-cache/
+Work/EXtra/project-alpha-support/caches/
+
+# Nested repo and large binary inside EXtra
+Work/EXtra/project-alpha-support/ai-projects-empty-shell/project-alpha/
+Work/EXtra/_agents/claude-mem/plugin/scripts/claude-mem

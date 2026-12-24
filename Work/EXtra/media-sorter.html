@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sorter: tidy your media folder</title>
+  <style>
+    :root {
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --bg1: #fff4f8;
+      --bg2: #efe6ff;
+      --panel: rgba(255, 255, 255, .72);
+      --ink: #2b1f30;
+      --mute: #85748b;
+      --line: #f1d7e5;
+      --acc: #e0508a;
+      --accink: #fff;
+      color-scheme: light
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg1: #1c1222;
+        --bg2: #141026;
+        --panel: rgba(48, 30, 58, .72);
+        --ink: #f7eaf4;
+        --mute: #b6a3bc;
+        --line: #432b4d;
+        --acc: #ff7aa8;
+        --accink: #2a0f1b;
+        color-scheme: dark
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg1: #1c1222;
+      --bg2: #141026;
+      --panel: rgba(48, 30, 58, .72);
+      --ink: #f7eaf4;
+      --mute: #b6a3bc;
+      --line: #432b4d;
+      --acc: #ff7aa8;
+      --accink: #2a0f1b;
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: var(--ink);
+      font-family: "Nunito", "Avenir Next", ui-rounded, system-ui, sans-serif
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px 16px 40px
+    }
+
+    h1 {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 600;
+      font-size: clamp(26px, 5vw, 40px);
+      margin: 4px 0 4px;
+      letter-spacing: -.01em
+    }
+
+    h1 i {
+      font-weight: 500
+    }
+
+    .sub {
+      color: var(--mute);
+      margin: 0 0 14px;
+      font-size: 15px
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px
+    }
+
+    button {
+      font: inherit;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer
+    }
+
+    button.p {
+      background: var(--acc);
+      color: var(--accink);
+      border-color: transparent
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: default
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--acc);
+      outline-offset: 2px
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px
+    }
+
+    .st {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px
+    }
+
+    .st b {
+      display: block;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(20px, 4vw, 30px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums
+    }
+
+    .st span {
+      color: var(--mute);
+      font-size: 12px
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: start
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      min-height: 74px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      transition: transform .15s
+    }
+
+    .card.hit {
+      transform: scale(1.04)
+    }
+
+    .card .nm {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .card .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex: none
+    }
+
+    .card .ct {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 24px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .slot {
+      aspect-ratio: 1;
+      width: 100%;
+      border-radius: 50%
+    }
+
+    .empty {
+      grid-column: 1/-1;
+      color: var(--mute);
+      padding: 26px 8px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 16px
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none
+    }
+
+    .plan {
+      margin-top: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px
+    }
+
+    .plan[hidden] {
+      display: none
+    }
+
+    .plan p {
+      margin: 6px 0
+    }
+
+    .plan ul {
+      max-height: 160px;
+      overflow: auto;
+      padding-left: 18px;
+      color: var(--mute)
+    }
+
+    .plan .row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0
+    }
+
+    .plan label {
+      display: block;
+      margin: 8px 0
+    }
+
+    .ai {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: -4px 0 14px
+    }
+
+    .ai[hidden] {
+      display: none
+    }
+
+    .ai input,
+    .ai select {
+      font: inherit;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink)
+    }
+
+    .ai input {
+      flex: 1;
+      min-width: 200px
+    }
+
+    .ai input[hidden] {
+      display: none
+    }
+
+    .note {
+      color: var(--mute)
+    }
+
+    .plan {
+      display: flex;
+      flex-direction: column;
+      margin-top: 0;
+      margin-bottom: 14px
+    }
+
+    .plan b {
+      order: -3
+    }
+
+    .plan .row {
+      order: -2
+    }
+
+    .plan .note {
+      order: -1
+    }
+
+    .card {
+      cursor: pointer
+    }
+
+    .card.open {
+      grid-column: 1/-1
+    }
+
+    .thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px
+    }
+
+    .thumbs[hidden] {
+      display: none
+    }
+
+    .thumbs img {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover
+    }
+
+    .pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 3px
+    }
+
+    .pair b {
+      color: var(--mute)
+    }
+
+    .thumbs .more {
+      align-self: center;
+      color: var(--mute);
+      font-size: 12px
+    }
+
+    .msg {
+      margin-top: 14px;
+      color: var(--mute);
+      font-size: 14px;
+      min-height: 20px
+    }
+
+    @media (max-width:720px) {
+      .stage {
+        grid-template-columns: 1fr
+      }
+
+      .slot {
+        order: -1;
+        max-width: 360px;
+        margin: 0 auto
+      }
+
+      .stats {
+        grid-template-columns: repeat(3, 1fr)
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>Sorting my <i>Downloads</i> folder</h1>
+    <p class="sub">Pick a folder of photos and videos, then watch it sort itself. Nothing leaves your device.</p>
+    <div class="bar">
+      <button class="p" id="pick">Pick a folder</button>
+
+      <button id="smart" hidden disabled></button>
+      <button class="p" id="go" disabled>Sort</button>
+
+    </div>
+    <div class="ai" id="ai"><select id="prov" hidden>
+        <option value="ollama" selected>Ollama</option>
+      </select><input id="akey" hidden><label for="omodel"
+        style="align-self:center;color:var(--mute);font-size:13px">Local AI model (Ollama)</label><input id="omodel"
+        value="qwen2.5vl:3b"></div>
+    <div class="msg" id="msg"></div>
+    <div class="plan" id="plan" hidden></div>
+    <div class="stats">
+      <div class="st"><b id="sTotal">0</b><span>Total files</span></div>
+      <div class="st"><b id="sVid">0</b><span>Videos</span></div>
+      <div class="st"><b id="sPho">0</b><span>Photos</span></div>
+      <div class="st"><b id="sFol">0</b><span>Folders created</span></div>
+      <div class="st"><b id="sDup">0</b><span>Duplicates found</span></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="cards" id="cards">
+        <div class="empty">Pick a folder, or drag a folder from your computer onto this page.</div>
+      </div>
+      <div class="slot" id="slot"></div>
+      <canvas id="cv"></canvas>
+    </div>
+
+    <input type="file" id="file" multiple webkitdirectory hidden>
+  </div>
+  <script>
+    const $ = s => document.querySelector(s);
+    const DEMO = [["Selfies & talking", "#f08fb4"], ["Outfits", "#b78cf0"], ["Food & cafés", "#ffb36b"], ["Travel & vibe", "#6cc6f0"], ["Nature", "#74d68c"], ["Aesthetic spaces", "#f08fdc"], ["Sport & wellness", "#8aa8ff"], ["Music & hobby", "#ffcf6b"], ["Work from home", "#9fb0cc"], ["Text & captions", "#e49a9a"], ["Screenshots", "#a7c79c"]];
+    let cats = [], items = [], phase = "idle", t0 = 0, stats = {}, cv = $("#cv"), cx = cv.getContext("2d"), W = 0, H = 0, dpr = 1, files = [];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function tile(color, kind) {
+      const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+      const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, color); gr.addColorStop(1, "hsl(" + rnd(0, 360) + " 60% 80%)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 3; i++) { g.fillStyle = "rgba(255,255,255," + rnd(.15, .4) + ")"; g.beginPath(); g.arc(rnd(0, 64), rnd(0, 64), rnd(6, 20), 0, 7); g.fill() }
+      if (kind === "v") { g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.moveTo(24, 18); g.lineTo(24, 46); g.lineTo(48, 32); g.fill() }
+      return c
+    }
+    function setStats() { $("#sTotal").textContent = stats.total; $("#sVid").textContent = stats.vid; $("#sPho").textContent = stats.pho; $("#sFol").textContent = stats.fol; $("#sDup").textContent = stats.dup }
+    function buildCards() {
+      $("#cards").innerHTML = cats.map((c, i) => '<div class="card" id="c' + i + '"><div class="nm"><span class="dot" style="background:' + c[1] + '"></span>' + c[0] + '</div><div class="ct" id="n' + i + '">0</div><div class="thumbs" id="t' + i + '" hidden></div></div>').join("");
+      cats.forEach((c, i) => { c.n = 0; const el = $("#c" + i); el.tabIndex = 0; el.onclick = () => toggle(i); el.onkeydown = e => { if (e.key === "Enter") toggle(i) } })
+    }
+    function toggle(i) {
+      if (phase !== "done") return; const el = $("#c" + i), t = $("#t" + i), open = t.hidden;
+      if (open && !t.dataset.f) {
+        const list = items.filter(x => x.cat === i);
+        const im = y => '<img alt="" title="' + esc(y.newName || y.name) + '" src="' + y.img.toDataURL("image/jpeg", .7) + '">', pairs = list.some(x => x.of);
+        t.innerHTML = (pairs ? '<span class="more" style="width:100%">Left: the original that stays. Right: the extra copy.</span>' : "") + list.slice(0, 36).map(x => { const o = x.of && items.find(y => y !== x && y.file && y.file.name === x.of); return o ? '<span class="pair" title="' + esc(x.name) + ' is the same as ' + esc(x.of) + '">' + im(o) + '<b>=</b>' + im(x) + '</span>' : im(x) }).join("") + (list.length > 36 ? '<span class="more">+' + (list.length - 36) + ' more</span>' : ""); t.dataset.f = 1
+      }
+      t.hidden = !open; el.classList.toggle("open", open)
+    }
+    function ready(msg) { buildCards(); phase = "idle"; $("#go").disabled = false; $("#smart").disabled = false; $("#plan").hidden = true; stats.fol = 0; setStats(); $("#msg").textContent = msg; layout() }
+    function demo() {
+      files = []; root = null; cats = DEMO.map(c => [c[0], c[1]]); items = []; stats = { total: 0, vid: 0, pho: 0, fol: 0, dup: 0 };
+      const n = 260;
+      for (let i = 0; i < n; i++) {
+        const ci = Math.floor(Math.pow(Math.random(), 1.3) * cats.length); const v = Math.random() < .16; const d = Math.random() < .1;
+        items.push({ img: tile(cats[ci][1], v ? "v" : "p"), cat: d ? -1 : ci, name: (v ? "VID_" : "IMG_") + (1000 + i) + (v ? ".mp4" : ".jpg"), v, dup: d });
+      }
+      const hasDup = items.some(x => x.dup);
+      if (hasDup) { cats.push(["Duplicates", "#c9bfd0"]); items.forEach(x => { if (x.dup) x.cat = cats.length - 1 }) }
+      finish(); ready("Demo ready: " + n + " sample files. Hit Sort.")
+    }
+    function finish() {
+      stats.total = items.length; stats.vid = items.filter(x => x.v).length; stats.pho = stats.total - stats.vid; stats.dup = items.filter(x => x.dup).length;
+      items.forEach((x, i) => { x.k = i; x.done = false; x.d = 0 })
+    }
+    async function load(list) {
+      $("#msg").textContent = "Reading files…";
+      files = Array.from(list).filter(f => !/(^|\/)\./.test(f.webkitRelativePath || f.name)).slice(0, 2500);
+      const palette = { "Screenshots": "#a7c79c", "Videos": "#8aa8ff", "Portraits & selfies": "#f08fb4", "Landscape shots": "#6cc6f0", "Square shots": "#ffb36b", "Other files": "#9fb0cc", "Duplicates": "#c9bfd0" };
+      items = []; const seen = new Map(); let i = 0; const sz = new Map(); files.forEach(f => sz.set(f.size, (sz.get(f.size) || 0) + 1));
+      for (const f of files) {
+        const ext = (f.name.split(".").pop() || "").toLowerCase();
+        const isImg = f.type.startsWith("image/") || /^(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/.test(ext);
+        const isVid = f.type.startsWith("video/") || /^(mp4|mov|m4v|webm|mkv|avi)$/.test(ext);
+        let img, cat = "Other files", w = 0, h = 0;
+        if (isImg) {
+          try { const b = await createImageBitmap(f); w = b.width; h = b.height; img = document.createElement("canvas"); img.width = img.height = 64; const g = img.getContext("2d"); const s = Math.max(64 / w, 64 / h); g.drawImage(b, (64 - w * s) / 2, (64 - h * s) / 2, w * s, h * s); b.close && b.close() } catch (e) { img = tile("#d9c7e6", "p") }
+          if (/screen ?shot|screenshot/i.test(f.name)) cat = "Screenshots";
+          else if (w && h / w > 1.2) cat = "Portraits & selfies"; else if (w && w / h > 1.2) cat = "Landscape shots"; else cat = "Square shots"
+        }
+        else if (isVid) { img = tile("#7f8fcf", "v"); cat = "Videos" }
+        else img = tile("#cfc6d6", "p");
+        let key = f.size + ":" + ext;
+        if (sz.get(f.size) > 1) { try { const mid = Math.floor(f.size / 2), parts = f.size <= 6e7 ? [f] : [f.slice(0, 4e6), f.slice(mid, mid + 4e6), f.slice(f.size - 4e6)]; const bufs = await Promise.all(parts.map(x => x.arrayBuffer())); const all = new Uint8Array(bufs.reduce((a, b) => a + b.byteLength, 0)); let o = 0; bufs.forEach(b => { all.set(new Uint8Array(b), o); o += b.byteLength }); const hb = new Uint8Array(await crypto.subtle.digest("SHA-256", all)); key += ":" + Array.from(hb.slice(0, 16)).join(",") } catch (e) { key += ":" + f.name } } else key += ":solo"
+        let dup = false, of = ""; if (seen.has(key)) { dup = true; of = seen.get(key); cat = "Duplicates" } else seen.set(key, f.name);
+        items.push({ img, cat, name: f.webkitRelativePath || f.name, v: isVid, dup, of, ar: w && h ? w / h : 0, file: f, k: i++, done: false, d: 0 });
+        if (i % 40 === 0) { $("#msg").textContent = "Reading files… " + i + "/" + files.length; await new Promise(r => setTimeout(r)) }
+      }
+      {
+        const dh = c => { const t = document.createElement("canvas"); t.width = 17; t.height = 16; const g = t.getContext("2d"); g.drawImage(c, 0, 0, 17, 16); const d = g.getImageData(0, 0, 17, 16).data, gr = (y, x) => { const k = (y * 17 + x) * 4; return d[k] * .3 + d[k + 1] * .6 + d[k + 2] * .1 }; const o = new Int32Array(8); for (let y = 0; y < 16; y++)for (let x = 0; x < 16; x++) { const k = y * 16 + x; if (gr(y, x) > gr(y, x + 1)) o[k >> 5] |= 1 << (k & 31) } return o };
+        const pc = n => { n = n - ((n >>> 1) & 0x55555555); n = (n & 0x33333333) + ((n >>> 2) & 0x33333333); return (Math.imul((n + (n >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24) };
+        const dist = (a, b) => { let t = 0; for (let i = 0; i < 8; i++)t += pc(a[i] ^ b[i]); return t };
+        const kept = [];
+        items.filter(x => !x.dup && ["Portraits & selfies", "Landscape shots", "Square shots"].includes(x.cat)).sort((a, b) => b.file.size - a.file.size).forEach(x => { x.h = dh(x.img); let ones = 0; for (let i = 0; i < 8; i++)ones += pc(x.h[i]); if (ones < 40 || ones > 216) { kept.push(x); return } const m = kept.find(k => k.cat === x.cat && Math.abs(k.ar - x.ar) < .03 && dist(k.h, x.h) <= 34); if (m) { x.sim = true; x.of = m.file.name; x.cat = "Similar photos" } else kept.push(x) })
+      }
+      const names = [...new Set(items.map(x => x.cat))];
+      cats = names.map(n => [n, palette[n] || "#c9bfd0"]);
+      items.forEach(x => { x.baseCat = x.cat; x.cat = names.indexOf(x.cat) });
+      stats = { total: 0, vid: 0, pho: 0, fol: 0, dup: 0 }; finish();
+      ready(items.length ? items.length + " files read. Analysing photos…" : "No files found in that folder."); if (items.length) await analyze();
+      if (!items.length) $("#go").disabled = true
+    }
+    /* layout + animation */
+    function layout() { const r = $("#stage").getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0) }
+    addEventListener("resize", layout);
+    function rel(el) { const a = el.getBoundingClientRect(), b = $("#stage").getBoundingClientRect(); return { x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2, w: a.width, h: a.height } }
+    const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      cx.clearRect(0, 0, W, H); if (!items.length) return;
+      const sl = rel($("#slot")), R = Math.min(sl.w, sl.h) / 2 * .94, n = items.length, s = Math.max(7, Math.min(38, R * 1.7 / Math.sqrt(n))), rot = now * .00025;
+      const cc = cats.map((_, i) => rel($("#c" + i)));
+      let alive = 0;
+      for (const it of items) {
+        const a = it.k * 2.39996 + rot, rr = R * Math.sqrt((it.k + .5) / n), bx = sl.x + Math.cos(a) * rr, by = sl.y + Math.sin(a) * rr;
+        let x = bx, y = by, sc = 1, al = 1;
+        if (phase === "sort") {
+          if (!it.delay) { it.delay = Math.random() * 2200; it.dur = 700 + Math.random() * 500 }
+          const p = Math.max(0, Math.min(1, (now - t0 - it.delay) / it.dur));
+          if (p > 0) { const e = ease(p), c = cc[it.cat]; x = bx + (c.x + rnd(-2, 2) - bx) * e; y = by + (c.y - by) * e - Math.sin(p * Math.PI) * 40; sc = 1 - .55 * e; al = 1 - .3 * e * e }
+          if (p >= 1) { if (!it.done) { it.done = true; land(it) } continue }
+          alive++
+        }
+        else alive++;
+        cx.globalAlpha = al; const d = s * sc; cx.save(); cx.translate(x, y); cx.rotate(it.k % 7 * .08);
+        cx.beginPath(); cx.roundRect(-d / 2, -d / 2, d, d, d * .22); cx.clip(); cx.drawImage(it.img, -d / 2, -d / 2, d, d); cx.restore();
+        cx.globalAlpha = 1
+      }
+      if (phase === "sort" && items.every(x => x.done)) {
+        phase = "done"; $("#go").disabled = false; $("#smart").disabled = false; $("#go").textContent = "Sort again";
+        $("#msg").textContent = "Done. " + stats.total + " files into " + stats.fol + " folders, " + stats.dup + " duplicates flagged."; showPlan()
+      }
+    }
+    function land(it) {
+      const c = cats[it.cat]; c.n++; if (c.n === 1) { stats.fol++; setStats() }
+      $("#n" + it.cat).textContent = c.n; const el = $("#c" + it.cat); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 120)
+    }
+    function start() {
+      cats.forEach((c, i) => { c.n = 0; $("#n" + i).textContent = 0 }); items.forEach(x => { x.done = false; x.delay = 0 }); stats.fol = 0; setStats();
+      phase = "sort"; t0 = performance.now(); $("#go").disabled = true; $("#smart").disabled = true; $("#msg").textContent = "Sorting…"
+    }
+    /* export */
+    function csv() {
+      const rows = [["file", "folder"]].concat(items.map(x => [x.name, cats[x.cat][0]]));
+      const t = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = "sort-plan.csv"; a.click()
+    }
+    async function saveCopy() {
+      try {
+        const dir = await showDirectoryPicker({ mode: "readwrite" }); $("#msg").textContent = "Copying files…"; let n = 0;
+        for (const it of items) {
+          if (!it.file) continue; const sub = await dir.getDirectoryHandle(cats[it.cat][0].replace(/[\\/:*?"<>|&]/g, "-"), { create: true });
+          let name = it.file.name, k = 1; while (true) { try { await sub.getFileHandle(name); name = k++ + "_" + it.file.name } catch (e) { break } }
+          const fh = await sub.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await it.file.stream().pipeTo(w); n++;
+          if (n % 20 === 0) { $("#msg").textContent = "Copying… " + n + "/" + items.length; await new Promise(r => setTimeout(r)) }
+        }
+        $("#msg").textContent = "Saved " + n + " sorted copies. Your originals are untouched."
+      }
+      catch (e) { $("#msg").textContent = "Save cancelled or not allowed in this browser." }
+    }
+    /* real sort: pick, preview, confirm, apply */
+    let root = null, lastMoves = [];
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const safe = s => s.replace(/[\\/:*?"<>|]/g, "-");
+    async function pickReal() {
+      if (!window.showDirectoryPicker || window.self !== window.top) { root = null; const fi = $("#file"), mob = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent); if (mob) { fi.removeAttribute("webkitdirectory"); fi.accept = "image/*,video/*" } $("#msg").textContent = mob ? "This app can't give folder access, so pick photos and videos to preview the sort. To really move files, open this link in Chrome or Edge on a computer." : window.self !== window.top ? "Preview only inside Claude: Claude analyses the photos and shows the sort here. To really move files, use the downloaded copy opened in Chrome or Brave." : "Preview only: this browser has folder access switched off. In Brave, open brave://flags/#file-system-access-api, set it to Enabled, relaunch, then open this page in its own tab."; fi.click(); return }
+      try { root = await showDirectoryPicker({ mode: "readwrite" }) } catch (e) { root = null; $("#msg").textContent = e.name === "AbortError" ? "No folder picked." : "The browser refused that folder (" + e.name + "). Chrome blocks picking Downloads, Desktop or Documents directly: make a subfolder inside it, move your photos there, and pick that subfolder."; return }
+      $("#msg").textContent = "Scanning " + root.name + "…";
+      const list = []; for await (const [n, h] of root.entries()) { if (h.kind === "file" && !n.startsWith(".")) { const f = await h.getFile(); list.push(f) } }
+      list.sort((a, b) => a.lastModified - b.lastModified);
+      await load(list)
+    }
+    function showPlan() {
+      const p = $("#plan"), dups = items.filter(x => x.dup), mv = items.filter(x => !x.dup);
+      p.hidden = false;
+      p.innerHTML = "<b>Preview</b><p>" + mv.length + " files will move into " + new Set(mv.map(x => x.cat)).size + " new folders inside <b>" + esc(root ? root.name : "your folder") + "</b>. Subfolders are left alone.</p>" +
+        (dups.length ? "<p>" + dups.length + " duplicates found. The oldest copy of each stays and gets sorted normally.</p><label><input type='checkbox' id='delDup'> Permanently delete duplicates instead of moving them to a Duplicates folder</label><details><summary>See duplicates</summary><ul>" + dups.slice(0, 80).map(x => "<li>" + esc(x.name) + " is the same as " + esc(x.of) + "</li>").join("") + "</ul></details>" : "") +
+        (items.some(x => x.sim) ? "<p>" + items.filter(x => x.sim).length + " near-identical photos (resized or re-saved copies) go to a Similar photos folder. They are never deleted.</p>" : "") + (items.some(x => x.newName) ? "<label><input type='checkbox' id='ren' checked> Rename photos by what is in them (undo restores the old names)</label>" : "") + "<div class='row'><button class='p' id='apply' " + (root && files.length ? "" : "disabled") + ">Apply for real</button><button id='undo' hidden>Undo moves</button></div><p class='note' id='applyNote'>" + (root ? "Nothing changes until you confirm." : "Preview only here. To really move files, open this page in Chrome or Edge on desktop and pick the folder there.") + "</p>";
+      $("#apply").onclick = confirmApply; $("#undo").onclick = undo
+    }
+    function confirmApply() {
+      const del = $("#delDup") && $("#delDup").checked, d = items.filter(x => x.dup).length, m = items.length - d;
+      $("#applyNote").innerHTML = "This will move " + m + " files" + (d ? (del ? " and <b>permanently delete " + d + " duplicates</b> (no Recycle Bin)." : " and move " + d + " duplicates to a Duplicates folder.") : ".") + " <button class='p' id='yes'>Yes, do it</button> <button id='no'>Cancel</button>";
+      $("#yes").onclick = () => apply(del); $("#no").onclick = () => { $("#applyNote").textContent = "Cancelled. Nothing changed." }
+    }
+    async function uniq(dir, name) {
+      let n = name, k = 1; const dot = name.lastIndexOf("."), b = dot > 0 ? name.slice(0, dot) : name, e = dot > 0 ? name.slice(dot) : "";
+      while (true) { try { await dir.getFileHandle(n); n = b + " (" + (k++) + ")" + e } catch (x) { return n } }
+    }
+    async function moveTo(it, folder) {
+      const dir = await root.getDirectoryHandle(folder, { create: true }), name = await uniq(dir, (it.rename && it.newName) || it.file.name);
+      const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await it.file.stream().pipeTo(w);
+      if ((await fh.getFile()).size !== it.file.size) throw new Error("size mismatch");
+      await root.removeEntry(it.file.name); lastMoves.push({ folder, name, orig: it.file.name })
+    }
+    async function apply(del) {
+      $("#apply").disabled = true; lastMoves = []; let moved = 0, gone = 0, fail = 0; const ren = !!($("#ren") && $("#ren").checked); items.forEach(x => x.rename = ren); const note = $("#applyNote"), tot = items.length;
+      for (let i = 0; i < tot; i++) {
+        const it = items[i];
+        try { if (it.dup && del) { await root.removeEntry(it.file.name); gone++ } else { await moveTo(it, safe(cats[it.cat][0])); moved++ } } catch (e) { fail++ }
+        if (i % 5 === 0) { note.textContent = "Working… " + (i + 1) + "/" + tot; await new Promise(r => setTimeout(r)) }
+      }
+      note.textContent = "Done. Moved " + moved + ", deleted " + gone + ", failed " + fail + "." + (gone ? " Deleted duplicates can't be restored." : "");
+      $("#msg").textContent = "Your folder is sorted.";
+      if (lastMoves.length) $("#undo").hidden = false
+    }
+    async function undo() {
+      const note = $("#applyNote"); let back = 0;
+      for (const m of lastMoves.slice().reverse()) {
+        try {
+          const dir = await root.getDirectoryHandle(m.folder), fh = await dir.getFileHandle(m.name), f = await fh.getFile();
+          const nn = await uniq(root, m.orig), out = await root.getFileHandle(nn, { create: true }), w = await out.createWritable(); await f.stream().pipeTo(w);
+          await dir.removeEntry(m.name); back++
+        } catch (e) { }
+      }
+      for (const n of new Set(lastMoves.map(m => m.folder))) { try { await root.removeEntry(n) } catch (e) { } }
+      lastMoves = []; $("#undo").hidden = true; note.textContent = "Moved " + back + " files back. Deleted duplicates (if any) are gone."
+    }
+    $("#pick").onclick = pickReal;
+    $("#file").onchange = e => { root = null; if (e.target.files.length) load(e.target.files) };
+    const clean = s => String(s || "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
+    async function sheet(b) {
+      const C = b.length > 9 ? 5 : 3, S = b.length > 9 ? 140 : 200, c = document.createElement("canvas"); c.width = C * S; c.height = Math.ceil(b.length / C) * S; const g = c.getContext("2d"); g.fillStyle = "#222"; g.fillRect(0, 0, c.width, c.height);
+      for (let i = 0; i < b.length; i++) {
+        const x = (i % C) * S, y = Math.floor(i / C) * S;
+        try { const m = await createImageBitmap(b[i].file), s = Math.max(S / m.width, S / m.height); g.save(); g.beginPath(); g.rect(x + 2, y + 2, S - 4, S - 4); g.clip(); g.drawImage(m, x + (S - m.width * s) / 2, y + (S - m.height * s) / 2, m.width * s, m.height * s); g.restore(); m.close && m.close() } catch (e) { }
+        g.font = "bold 18px sans-serif"; g.lineWidth = 4; g.strokeStyle = "#000"; g.fillStyle = "#fff"; g.strokeText(i + 1, x + 8, y + 22); g.fillText(i + 1, x + 8, y + 22)
+      }
+      return new Promise(r => c.toBlob(r, "image/jpeg", .8))
+    }
+    function regroup() {
+      const cnt = {}; items.forEach(x => { if (x.smartFolder) cnt[x.smartFolder] = (cnt[x.smartFolder] || 0) + 1 }); const nm = x => x.smartFolder ? (cnt[x.smartFolder] < 2 && !window.claude ? "Other" : x.smartFolder) : x.baseCat, names = [...new Set(items.map(nm))];
+      cats = names.map((n, i) => [n, "hsl(" + (i * 53 % 360) + " 70% 72%)"]); items.forEach(x => x.cat = names.indexOf(nm(x)));
+      buildCards(); stats.fol = 0; setStats(); layout()
+    }
+    let analyzing = false, stopAI = false;
+    const b64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(b) });
+    const parseJ = t => { t = String(t).trim(); try { return JSON.parse(t) } catch (e) { const m = t.match(/[\[{][\s\S]*[\]}]/); return JSON.parse(m[0]) } };
+    async function single(file) {
+      const m = await createImageBitmap(file), s = Math.min(1, 512 / Math.max(m.width, m.height)), c = document.createElement("canvas");
+      c.width = Math.round(m.width * s); c.height = Math.round(m.height * s); c.getContext("2d").drawImage(m, 0, 0, c.width, c.height); m.close && m.close();
+      return new Promise(r => c.toBlob(r, "image/jpeg", .85))
+    }
+    async function ollamaOne(blob) {
+      const r = await fetch("http://localhost:11434/api/chat", { method: "POST", body: JSON.stringify({ model: $("#omodel").value.trim() || "qwen2.5vl:3b", stream: false, format: "json", options: { temperature: 0 }, messages: [{ role: "user", content: 'Look carefully at this photo and answer with JSON only, using exactly these keys: {"people": number of people visible (0 if none), "age": age of the youngest person clearly visible, one of "baby","child","teen","adult","none", "main": the main subject, one of "person","food","animal","nature","landscape","building","vehicle","screen","document","art","product","room","other", "name": 3 to 5 plain words describing the photo}. "screen" means a screenshot of a phone or computer, a chat, or mostly text. "baby" means under 3 years old and "child" means 3 to 12 years old.', images: [await b64(blob)] }] }) });
+      if (!r.ok) throw new Error("Ollama error " + r.status + ". Is it running with OLLAMA_ORIGINS=* set, and is the model downloaded?");
+      const j = await r.json(); return parseJ(j.message.content)
+    }
+    function mapFolder(r) {
+      const n = Number(r.people) || 0, age = String(r.age || "").toLowerCase(), main = String(r.main || "").toLowerCase();
+      if (main === "screen") return "Screenshots & Text"; if (main === "document") return "Documents & Receipts";
+      if (n > 0 || main === "person") { if (/baby|child/.test(age)) return "Babies & Kids"; return n >= 2 ? "Friends & Groups" : "Selfies & Portraits" }
+      return ({ food: "Food & Drinks", animal: "Pets & Animals", nature: "Nature & Outdoors", landscape: "Nature & Outdoors", building: "City & Buildings", vehicle: "Cars & Vehicles", art: "Art & Design", product: "Products & Shopping", room: "Home & Interiors" })[main] || "Other"
+    }
+    async function claudeAsk() {
+      try { const cl = await claude.use("sample"), lim = await cl.limits(); if (lim && lim.images) return (p, b) => cl.json(p, { images: b, cache: false }) } catch (e) { }
+      return null
+    }
+    function setResult(it, folder, name) {
+      it.smartFolder = folder; const nv = clean(name), m = it.file.name.match(/\.[^.]+$/);
+      if (nv) it.newName = new Date(it.file.lastModified).toISOString().slice(0, 10) + " " + nv + (m ? m[0].toLowerCase() : "")
+    }
+    async function analyze() {
+      const msg = $("#msg"), useClaude = !!window.claude, ask = useClaude ? await claudeAsk() : null;
+      if (useClaude && !ask) { msg.textContent = "Claude access wasn’t granted, so basic sorting is used. You can still click Sort."; return }
+      const cand = items.filter(x => !x.dup && !x.sim && !x.v && ["Screenshots", "Portraits & selfies", "Landscape shots", "Square shots", "Photos"].includes(x.baseCat)).slice(0, useClaude ? 300 : 200);
+      if (!cand.length) { msg.textContent = "No photos to look at."; return }
+      analyzing = true; stopAI = false; $("#go").textContent = "Stop AI and sort"; $("#go").disabled = false;
+      const who = useClaude ? "Claude" : "Ollama", folders = []; let failed = false;
+      try {
+        if (useClaude) {
+          for (let i = 0; i < cand.length && !stopAI; i += 25) {
+            const batch = cand.slice(i, i + 25); msg.textContent = "Claude is looking at your photos… " + i + "/" + cand.length;
+            const res = await ask('These images are a numbered contact sheet (' + batch.length + ' photos, number in the top-left of each cell, left to right, top to bottom) from one folder. For every number give a folder (2-3 words, Title Case, the kind of photo, for example Food & Cafés, Beach Trips, Selfies, Pets, Receipts & Documents, Outfits, Nature, Home & Interiors, Gym & Sports, Events, Cars, Memes & Text) and a name (3-6 plain words describing that specific photo). Reuse these existing folders whenever they fit: ' + JSON.stringify(folders) + '. Make a new folder only when none fit, and keep the total under 14. Answer with only a JSON array like [{"n":1,"folder":"...","name":"..."}].', await sheet(batch));
+            for (const r of Array.isArray(res) ? res : []) {
+              const it = batch[(r.n | 0) - 1]; if (!it) continue; let f = clean(r.folder); if (!f) continue;
+              const ex = folders.find(x => x.toLowerCase() === f.toLowerCase()); if (ex) f = ex; else folders.push(f); setResult(it, f, r.name)
+            }
+          }
+        } else {
+          for (let i = 0; i < cand.length && !stopAI; i++) {
+            msg.textContent = "Ollama is looking at photo " + (i + 1) + " of " + cand.length + ". Click Stop AI and sort to use what is done so far.";
+            try { const r = await ollamaOne(await single(cand[i].file)); setResult(cand[i], mapFolder(r), r.name) }
+            catch (e) { if (e instanceof TypeError || /Ollama error/.test(e.message)) throw e }
+          }
+        }
+      } catch (e) { failed = true; msg.textContent = (e instanceof TypeError ? "Couldn’t reach Ollama. Is it running with OLLAMA_ORIGINS set?" : who + " step stopped: " + (e.message || e)) + " Basic sorting is used for the rest. You can still click Sort." }
+      const wasStopped = stopAI; analyzing = false; stopAI = false; $("#go").textContent = "Sort"; regroup(); $("#go").disabled = false;
+      if (wasStopped) { start(); return }
+      if (!failed) msg.textContent = "Ready. " + items.length + " files analysed. Click Sort to see the preview."
+    }
+    $("#go").onclick = () => { if (analyzing) { stopAI = true; $("#go").disabled = true; $("#msg").textContent = "Stopping…" } else start() };
+    addEventListener("dragover", e => e.preventDefault());
+    addEventListener("drop", async e => {
+      e.preventDefault();
+      const it = e.dataTransfer.items && e.dataTransfer.items[0];
+      if (!it || !it.getAsFileSystemHandle) { $("#msg").textContent = "Dragging folders needs Chrome or Edge on a computer."; return }
+      try {
+        const h = await it.getAsFileSystemHandle();
+        if (!h || h.kind !== "directory") { $("#msg").textContent = "Drop a folder, not a file."; return }
+        if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { $("#msg").textContent = "Permission to edit that folder was not granted."; return }
+        root = h; $("#msg").textContent = "Scanning " + h.name + "…";
+        const list = []; for await (const [n, x] of h.entries()) { if (x.kind === "file" && !n.startsWith(".")) { list.push(await x.getFile()) } }
+        list.sort((a, b) => a.lastModified - b.lastModified); await load(list)
+      }
+      catch (err) { $("#msg").textContent = "Could not read that folder: " + err.name }
+    });
+    addEventListener("error", e => { $("#msg").textContent = "Page error: " + e.message });
+    addEventListener("unhandledrejection", e => { $("#msg").textContent = "Page error: " + ((e.reason && e.reason.message) || e.reason) });
+    $("#msg").textContent = window.self !== window.top ? "Status: preview mode inside Claude. Pick photos and Claude will sort them here. To move real files, download media-sorter.html and open it in Chrome or Brave." : !window.showDirectoryPicker ? "Status: this browser has no folder access. Use Chrome or Edge on a computer." : "Status: ready. Click Pick a folder, or drag a folder onto this page. Sort unlocks after your folder is analysed.";
+    if (window.claude) $("#ai").hidden = true; else {
+      try { $("#omodel").value = localStorage.getItem("sorter_model") || "qwen2.5vl:3b" } catch (e) { }
+      const sw = () => { const o = $("#prov").value === "ollama"; $("#akey").hidden = o; $("#omodel").hidden = !o }; $("#prov").onchange = sw; sw()
+    }
+    layout(); new ResizeObserver(() => layout()).observe($("#stage")); requestAnimationFrame(frame);
+  </script>
+</body>
+
+</html>
