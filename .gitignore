@@ -29,3 +29,6 @@ Work/EXtra/project-alpha-support/caches/
 # Nested repo and large binary inside EXtra
 Work/EXtra/project-alpha-support/ai-projects-empty-shell/project-alpha/
 Work/EXtra/_agents/claude-mem/plugin/scripts/claude-mem
+
+# IPD project (IEEE HSWTech-2025 paper), cloned from github.com/Aryaj07/festival-nft-ticketing with its own remote
+/Work/Festival NFT Ticketing/
